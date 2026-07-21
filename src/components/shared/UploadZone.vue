@@ -2,6 +2,10 @@
 import { ref } from 'vue'
 import { FileUp, UploadCloud } from '@lucide/vue'
 
+const props = defineProps({
+  multiple: { type: Boolean, default: true },
+})
+
 const emit = defineEmits(['files'])
 const input = ref(null)
 const isDragging = ref(false)
@@ -44,7 +48,7 @@ function onDrop(event) {
       ref="input"
       type="file"
       accept="application/pdf,.pdf"
-      multiple
+      :multiple="props.multiple"
       class="hidden"
       @change="emitFiles($event.target.files)"
     />
@@ -54,7 +58,9 @@ function onDrop(event) {
       <UploadCloud :size="30" stroke-width="1.7" />
     </div>
     <h2 class="text-lg font-semibold text-slate-900">Tarik dan lepas file PDF di sini</h2>
-    <p class="mt-2 text-sm text-slate-500">atau klik untuk memilih beberapa file sekaligus</p>
+    <p class="mt-2 text-sm text-slate-500">
+      atau klik untuk memilih {{ props.multiple ? 'beberapa file sekaligus' : 'satu file' }}
+    </p>
     <span
       class="mt-6 inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white"
     >

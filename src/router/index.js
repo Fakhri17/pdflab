@@ -21,7 +21,13 @@ const router = createRouter({
       component: () => import('@/views/MergeView.vue'),
       meta: { title: 'Merge PDF' },
     },
-    { path: '/:pathMatch(.*)*', redirect: '/split' },
+    {
+      path: '/organize',
+      name: 'organize',
+      component: () => import('@/views/OrganizeView.vue'),
+      meta: { title: 'Organize PDF' },
+    },
+    { path: '/:pathMatch(.*)*', redirect: '/split' }
   ],
 })
 

@@ -1,5 +1,5 @@
 <script setup>
-import { ArrowRight, FileStack, LockKeyhole, Scissors, ShieldCheck, Zap } from '@lucide/vue'
+import { ArrowRight, FileStack, LockKeyhole, RotateCw, Scissors, ShieldCheck, Zap } from '@lucide/vue'
 
 const tools = [
   {
@@ -16,6 +16,15 @@ const tools = [
     description: 'Gabungkan beberapa file PDF menjadi satu dokumen yang rapi.',
     icon: FileStack,
     href: '/merge',
+    available: true,
+    label: 'Mulai gunakan',
+    tone: 'indigo',
+  },
+  {
+    name: 'Organize PDF',
+    description: 'Putar, hapus, dan susun ulang halaman dalam satu file PDF.',
+    icon: RotateCw,
+    href: '/organize',
     available: true,
     label: 'Mulai gunakan',
     tone: 'indigo',
