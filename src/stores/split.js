@@ -5,6 +5,7 @@ import { saveAs } from 'file-saver'
 import { usePdfRender } from '@/composables/usePdfRender'
 import { usePdfSplit } from '@/composables/usePdfSplit'
 import { createId } from '@/utils/format'
+import { LARGE_FILE_SIZE, MAX_FILE_SIZE } from '@/utils/file'
 
 export const useSplitStore = defineStore('split', () => {
   const files = ref([])
@@ -45,12 +46,17 @@ export const useSplitStore = defineStore('split', () => {
     const invalid = incoming.find(
       (file) => file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf'),
     )
+    const oversized = incoming.find((file) => file.size > MAX_FILE_SIZE)
     if (invalid) {
       error.value = `${invalid.name} bukan file PDF. Hanya file .pdf yang dapat diproses.`
+    } else if (oversized) {
+      error.value = `${oversized.name} melebihi batas ukuran maksimal 20 MB.`
     }
 
     for (const file of incoming.filter(
-      (item) => item.type === 'application/pdf' || item.name.toLowerCase().endsWith('.pdf'),
+      (item) =>
+        (item.type === 'application/pdf' || item.name.toLowerCase().endsWith('.pdf')) &&
+        item.size <= MAX_FILE_SIZE,
     )) {
       const item = {
         id: createId(),
@@ -64,6 +70,10 @@ export const useSplitStore = defineStore('split', () => {
         rangeText: '',
         splitPoints: [],
         error: '',
+        warning:
+          file.size > LARGE_FILE_SIZE
+            ? 'File besar. Proses preview dan export mungkin membutuhkan waktu lebih lama.'
+            : '',
         label: 'Membaca file...',
       }
       files.value.push(item)
@@ -177,7 +187,13 @@ export const useSplitStore = defineStore('split', () => {
     applySplitEvery()
   }
 
+  function revokePreviewUrl(url) {
+    if (url && typeof url === 'string' && url.startsWith('blob:')) URL.revokeObjectURL(url)
+  }
+
   function removeFile(id) {
+    const removedPages = orderedPages.value.filter((page) => page.fileId === id)
+    removedPages.forEach((page) => revokePreviewUrl(page.image))
     files.value = files.value.filter((file) => file.id !== id)
     orderedPages.value = orderedPages.value.filter((page) => page.fileId !== id)
     combinedSplitPoints.value = combinedSplitPoints.value
@@ -223,6 +239,9 @@ export const useSplitStore = defineStore('split', () => {
     const index = findPageIndex(id)
     if (index < 0) return
     const [page] = orderedPages.value.splice(index, 1)
+    if (!orderedPages.value.some((item) => item.image === page.image)) {
+      revokePreviewUrl(page.image)
+    }
     combinedSplitPoints.value = combinedSplitPoints.value
       .filter((point) => point !== index + 1)
       .map((point) => (point > index + 1 ? point - 1 : point))
@@ -288,6 +307,7 @@ export const useSplitStore = defineStore('split', () => {
   }
 
   function reset() {
+    new Set(orderedPages.value.map((page) => page.image)).forEach(revokePreviewUrl)
     files.value = []
     orderedPages.value = []
     combinedSplitPoints.value = []

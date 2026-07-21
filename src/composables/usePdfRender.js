@@ -4,6 +4,18 @@ import { readFileAsArrayBuffer } from '@/utils/file'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
 
+function canvasToBlobUrl(canvas) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        reject(new Error('Preview halaman gagal dibuat.'))
+        return
+      }
+      resolve(URL.createObjectURL(blob))
+    }, 'image/jpeg', 0.78)
+  })
+}
+
 export function usePdfRender() {
   async function renderPdf(file, onProgress, onPhase, onPage) {
     if (!file || file.size === 0) throw new Error('File PDF kosong atau tidak dapat dibaca.')
@@ -40,7 +52,9 @@ export function usePdfRender() {
         context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
 
         await page.render({ canvasContext: context, viewport }).promise
-        const renderedPage = { number: pageNumber, image: canvas.toDataURL('image/jpeg', 0.78) }
+        const renderedPage = { number: pageNumber, image: await canvasToBlobUrl(canvas) }
+        canvas.width = 0
+        canvas.height = 0
         pages[pageNumber - 1] = renderedPage
         completedPages += 1
         onPage?.(renderedPage)

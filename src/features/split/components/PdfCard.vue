@@ -32,6 +32,13 @@ const emit = defineEmits(['remove', 'update-range'])
     </div>
 
     <div
+      v-if="file.warning"
+      class="mx-5 mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+      role="status"
+    >
+      {{ file.warning }}
+    </div>
+    <div
       v-if="file.status === 'loading' && !file.pages.length"
       class="flex min-h-40 items-center justify-center p-6"
     >

@@ -61,7 +61,7 @@ function onDrop(event) {
       <FileUp :size="17" /> Pilih file PDF
     </span>
     <p class="mt-5 text-xs text-slate-400">
-      100% client-side · File tidak pernah meninggalkan perangkat Anda
+      Maksimal 20 MB per file · 100% client-side · File tidak pernah meninggalkan perangkat Anda
     </p>
   </div>
 </template>

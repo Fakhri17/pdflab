@@ -1,4 +1,6 @@
 const FILE_READ_TIMEOUT = 30_000
+export const MAX_FILE_SIZE = 20 * 1024 * 1024
+export const LARGE_FILE_SIZE = 10 * 1024 * 1024
 
 export function readFileAsArrayBuffer(file) {
   if (!(file instanceof Blob)) return Promise.reject(new Error('File PDF tidak valid.'))

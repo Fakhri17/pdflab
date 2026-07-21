@@ -103,6 +103,14 @@ function handlePreviewDrop(event) {
 
       <section class="mx-auto mt-10 max-w-3xl">
         <UploadZone @files="handleFiles" />
+        <div
+          v-if="store.error"
+          class="mt-4 flex items-start gap-3 rounded-xl border border-red-100 bg-red-50 p-4 text-left text-sm text-red-700"
+          role="alert"
+        >
+          <AlertCircle :size="19" class="mt-0.5 shrink-0" />
+          <p>{{ store.error }}</p>
+        </div>
         <div class="mt-6 grid gap-3 text-center text-xs text-slate-500 sm:grid-cols-3">
           <div class="flex items-center justify-center gap-2">
             <ShieldCheck :size="16" class="text-emerald-500" /> Tidak ada upload ke server
