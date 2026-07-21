@@ -15,9 +15,10 @@ const tools = [
     name: 'Merge PDF',
     description: 'Gabungkan beberapa file PDF menjadi satu dokumen yang rapi.',
     icon: FileStack,
-    available: false,
-    label: 'Segera hadir',
-    tone: 'slate',
+    href: '/merge',
+    available: true,
+    label: 'Mulai gunakan',
+    tone: 'indigo',
   },
   {
     name: 'Compress PDF',

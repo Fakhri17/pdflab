@@ -15,7 +15,10 @@ import { FileStack } from '@lucide/vue'
           >pdflab<span class="text-indigo-600">.</span></span
         >
       </RouterLink>
-
+      <nav class="flex items-center gap-1 text-sm font-medium text-slate-600">
+        <RouterLink to="/split" class="rounded-lg px-3 py-2 transition hover:bg-indigo-50 hover:text-indigo-700">Split</RouterLink>
+        <RouterLink to="/merge" class="rounded-lg px-3 py-2 transition hover:bg-indigo-50 hover:text-indigo-700">Merge</RouterLink>
+      </nav>
     </div>
   </header>
 </template>

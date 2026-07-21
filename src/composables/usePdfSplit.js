@@ -38,7 +38,7 @@ export function usePdfSplit() {
       if (entries[index].rotation) page.setRotation(degrees(entries[index].rotation))
       output.addPage(page)
     })
-    const bytes = await output.save()
+    const bytes = await output.save({ useObjectStreams: false })
     return new Blob([bytes], { type: 'application/pdf' })
   }
 
@@ -64,7 +64,7 @@ export function usePdfSplit() {
       output.addPage(copiedPage)
     }
 
-    return new Blob([await output.save()], { type: 'application/pdf' })
+    return new Blob([await output.save({ useObjectStreams: false })], { type: 'application/pdf' })
   }
 
   async function splitPdfAt(file, splitPoints = [], pageOrder = []) {
