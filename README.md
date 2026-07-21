@@ -1,44 +1,22 @@
 # pdflab
 
-This template should help get you started developing with Vue 3 in Vite.
+Client-side PDF toolkit built with Vue 3, Vite, Pinia, Tailwind CSS v4, pdf.js, and pdf-lib.
 
-## Recommended IDE Setup
-
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
-
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
+## Development
 
 ```sh
 npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
 npm run dev
 ```
 
-### Compile and Minify for Production
+## Architecture
 
-```sh
-npm run build
-```
+- `src/components/shared`: reusable UI primitives such as upload and progress states
+- `src/components/layout`: application shell components
+- `src/features/<tool>`: tool-specific components and exports
+- `src/composables`: stateless PDF processing logic
+- `src/stores`: Pinia state per tool
+- `src/views`: route-level pages
+- `src/utils`: framework-independent helpers
 
-### Lint with [ESLint](https://eslint.org/)
-
-```sh
-npm run lint
-```
+All PDF reading, thumbnail rendering, splitting, zipping, and downloading happens locally in the browser.

@@ -1,0 +1,32 @@
+const FILE_READ_TIMEOUT = 30_000
+
+export function readFileAsArrayBuffer(file) {
+  if (!(file instanceof Blob)) return Promise.reject(new Error('File PDF tidak valid.'))
+
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    let timedOut = false
+
+    const timeout = window.setTimeout(() => {
+      timedOut = true
+      reader.abort()
+      reject(new Error('Waktu membaca file PDF habis. Silakan pilih ulang file.'))
+    }, FILE_READ_TIMEOUT)
+
+    reader.onload = () => {
+      window.clearTimeout(timeout)
+      if (reader.result instanceof ArrayBuffer) resolve(reader.result)
+      else reject(new Error('File PDF gagal dibaca.'))
+    }
+    reader.onerror = () => {
+      window.clearTimeout(timeout)
+      reject(reader.error || new Error('File PDF gagal dibaca.'))
+    }
+    reader.onabort = () => {
+      window.clearTimeout(timeout)
+      if (!timedOut) reject(new Error('Pembacaan file PDF dibatalkan.'))
+    }
+
+    reader.readAsArrayBuffer(file)
+  })
+}
