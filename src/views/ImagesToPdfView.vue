@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { AlertCircle, ArrowRight, CheckCircle2, FileImage, GripVertical, Plus, RotateCw, ShieldCheck, Trash2, UploadCloud } from '@lucide/vue'
 import Draggable from 'vuedraggable'
 import UploadZone from '@/components/shared/UploadZone.vue'
@@ -8,6 +8,10 @@ import ProgressBar from '@/components/shared/ProgressBar.vue'
 import { useImagesToPdfStore } from '@/stores/useImagesToPdfStore'
 
 const store = useImagesToPdfStore()
+
+onUnmounted(() => {
+  store.reset()
+})
 const isDraggingFiles = ref(false)
 const dragDepth = ref(0)
 const readyCount = computed(() => store.readyFiles.length)

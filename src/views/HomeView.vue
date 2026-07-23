@@ -93,7 +93,13 @@ const tools = [
               : 'border-slate-200'
           "
         >
-          <div class="flex items-start justify-between">
+          <RouterLink
+            v-if="tool.available"
+            :to="tool.href"
+            :aria-label="`Buka ${tool.name}`"
+            class="absolute inset-0 z-0 rounded-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-200"
+          />
+          <div class="pointer-events-none relative z-10 flex items-start justify-between">
             <span
               class="grid size-12 place-items-center rounded-2xl"
               :class="tool.available ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200' : 'bg-slate-100 text-slate-400'"
@@ -107,15 +113,14 @@ const tools = [
               {{ tool.label }}
             </span>
           </div>
-          <h3 class="mt-7 text-xl font-bold text-slate-900">{{ tool.name }}</h3>
-          <p class="mt-2 text-sm leading-6 text-slate-500">{{ tool.description }}</p>
-          <RouterLink
+          <h3 class="pointer-events-none relative z-10 mt-7 text-xl font-bold text-slate-900">{{ tool.name }}</h3>
+          <p class="pointer-events-none relative z-10 mt-2 text-sm leading-6 text-slate-500">{{ tool.description }}</p>
+          <span
             v-if="tool.available"
-            :to="tool.href"
-            class="mt-auto inline-flex w-fit items-center gap-2 pt-6 text-sm font-semibold text-indigo-700 transition group-hover:gap-3"
+            class="pointer-events-none relative z-10 mt-auto inline-flex w-fit items-center gap-2 pt-6 text-sm font-semibold text-indigo-700 transition group-hover:gap-3"
           >
             Buka tool <ArrowRight :size="16" />
-          </RouterLink>
+          </span>
         </article>
       </div>
     </section>

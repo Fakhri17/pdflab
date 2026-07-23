@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onUnmounted } from 'vue'
 import {
   AlertCircle,
   ArrowRight,
@@ -20,6 +20,10 @@ import ProgressBar from '@/components/shared/ProgressBar.vue'
 import { useOrganizeStore } from '@/stores/useOrganizeStore'
 
 const store = useOrganizeStore()
+
+onUnmounted(() => {
+  store.reset()
+})
 const pageLabel = computed(() => `${store.activePageCount} dari ${store.pageCount} halaman aktif`)
 
 function handleFiles(fileList, input) {

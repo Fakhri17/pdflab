@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import {
   AlertCircle,
   ArrowRight,
@@ -19,6 +19,10 @@ import PagePreview from '@/features/split/components/PagePreview.vue'
 import { useSplitStore } from '@/stores/split'
 
 const store = useSplitStore()
+
+onUnmounted(() => {
+  store.reset()
+})
 const readyCount = computed(() => store.files.filter((file) => file.status === 'ready').length)
 const allFilesReady = computed(() => readyCount.value === store.files.length)
 const hasLoadingFiles = computed(() => store.files.some((file) => file.status === 'loading'))

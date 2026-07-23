@@ -1,6 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue'
-import { AlertCircle, ArrowRight, CheckCircle2, FileStack, GripVertical, Plus, ShieldCheck, Trash2, UploadCloud } from '@lucide/vue'
+import { computed, onUnmounted, ref } from 'vue'
+import { AlertCircle, ArrowRight, CheckCircle2, FileStack, GripVertical, Plus, RotateCw, ShieldCheck, Trash2, UploadCloud } from '@lucide/vue'
 import Draggable from 'vuedraggable'
 import UploadZone from '@/components/shared/UploadZone.vue'
 import Loader from '@/components/shared/Loader.vue'
@@ -8,6 +8,10 @@ import ProgressBar from '@/components/shared/ProgressBar.vue'
 import { useMergeStore } from '@/stores/useMergeStore'
 
 const store = useMergeStore()
+
+onUnmounted(() => {
+  store.reset()
+})
 const isDraggingFiles = ref(false)
 const dragDepth = ref(0)
 const readyCount = computed(() => store.readyFiles.length)
@@ -116,11 +120,14 @@ function formatSize(bytes) {
             <template #item="{ element: file, index }">
               <article class="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
                 <div class="absolute left-3 top-3 z-10 grid size-7 place-items-center rounded-lg bg-white/95 text-xs font-bold text-slate-500 shadow-sm">{{ index + 1 }}</div>
-                <button class="absolute right-3 top-3 z-10 rounded-lg bg-white/95 p-1.5 text-slate-400 shadow-sm transition hover:bg-red-50 hover:text-red-600" title="Hapus file" @click="store.removeFile(file.id)"><Trash2 :size="16" /></button>
+                <div class="absolute right-3 top-3 z-10 flex gap-1">
+                  <button class="rounded-lg bg-white/95 p-1.5 text-slate-400 shadow-sm transition hover:bg-indigo-50 hover:text-indigo-600" title="Putar semua halaman 90 derajat" @click="store.rotateFile(file.id)"><RotateCw :size="16" /></button>
+                  <button class="rounded-lg bg-white/95 p-1.5 text-slate-400 shadow-sm transition hover:bg-red-50 hover:text-red-600" title="Hapus file" @click="store.removeFile(file.id)"><Trash2 :size="16" /></button>
+                </div>
                 <div class="drag-handle flex h-64 cursor-grab items-center justify-center bg-slate-100/70 active:cursor-grabbing">
                   <Loader v-if="file.status === 'loading'" :label="file.label" />
                   <div v-else-if="file.status === 'error'" class="flex max-w-[80%] items-center gap-2 text-center text-sm text-red-700"><AlertCircle :size="19" class="shrink-0" />{{ file.error }}</div>
-                  <img v-else :src="file.thumbnail" :alt="`Preview ${file.name}`" class="h-full max-w-full object-contain p-4 drop-shadow-sm" />
+                  <img v-else :src="file.thumbnail" :alt="`Preview ${file.name}`" class="h-full max-w-full object-contain p-4 drop-shadow-sm transition-transform duration-200" :style="{ transform: `rotate(${file.rotation}deg)` }" />
                 </div>
                 <div class="border-t border-slate-100 p-4">
                   <div class="flex items-start gap-2"><GripVertical :size="18" class="drag-handle mt-0.5 shrink-0 cursor-grab text-slate-400" /><div class="min-w-0"><h2 class="truncate text-sm font-semibold text-slate-800" :title="file.name">{{ file.name }}</h2><p class="mt-1 text-xs text-slate-500">{{ file.pageCount }} halaman · {{ formatSize(file.size) }}</p></div></div>

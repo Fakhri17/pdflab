@@ -1,4 +1,4 @@
-import { PDFDocument } from 'pdf-lib'
+import { degrees, PDFDocument } from 'pdf-lib'
 import { readFileAsArrayBuffer } from '@/utils/file'
 
 export function usePdfMerge() {
@@ -7,9 +7,14 @@ export function usePdfMerge() {
 
     const output = await PDFDocument.create()
     for (const [index, file] of files.entries()) {
-      const source = await PDFDocument.load(await readFileAsArrayBuffer(file))
+      const sourceFile = file.file || file
+      const rotation = file.rotation || 0
+      const source = await PDFDocument.load(await readFileAsArrayBuffer(sourceFile))
       const pages = await output.copyPages(source, source.getPageIndices())
-      pages.forEach((page) => output.addPage(page))
+      pages.forEach((page) => {
+        if (rotation) page.setRotation(degrees((page.getRotation().angle + rotation) % 360))
+        output.addPage(page)
+      })
       onProgress?.(((index + 1) / files.length) * 100)
     }
 

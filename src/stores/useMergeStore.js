@@ -56,6 +56,7 @@ export const useMergeStore = defineStore('merge', () => {
         thumbnail: '',
         label: 'Membaca file...',
         error: '',
+        rotation: 0,
         warning:
           file.size > LARGE_FILE_SIZE
             ? 'File besar. Preview dan merge mungkin membutuhkan waktu lebih lama.'
@@ -87,6 +88,11 @@ export const useMergeStore = defineStore('merge', () => {
     }
   }
 
+  function rotateFile(id) {
+    const entry = files.value.find((file) => file.id === id)
+    if (entry) entry.rotation = (entry.rotation + 90) % 360
+  }
+
   function removeFile(id) {
     const entry = files.value.find((file) => file.id === id)
     if (entry?.thumbnail?.startsWith('blob:')) URL.revokeObjectURL(entry.thumbnail)
@@ -105,7 +111,7 @@ export const useMergeStore = defineStore('merge', () => {
     processProgress.value = 0
     try {
       const blob = await mergePdfs(
-        files.value.map((entry) => entry.file),
+        files.value,
         (progress) => {
           processProgress.value = progress
         },
@@ -125,6 +131,7 @@ export const useMergeStore = defineStore('merge', () => {
     })
     files.value = []
     error.value = ''
+    isProcessing.value = false
     processProgress.value = 0
     outputName.value = 'merged-document.pdf'
   }
@@ -141,6 +148,7 @@ export const useMergeStore = defineStore('merge', () => {
     outputName,
     addFiles,
     removeFile,
+    rotateFile,
     setOutputName,
     processMerge,
     reset,

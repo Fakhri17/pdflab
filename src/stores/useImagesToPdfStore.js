@@ -110,6 +110,7 @@ export const useImagesToPdfStore = defineStore('imagesToPdf', () => {
     files.value.forEach((entry) => URL.revokeObjectURL(entry.thumbnail))
     files.value = []
     error.value = ''
+    isProcessing.value = false
     processProgress.value = 0
     outputName.value = 'images-to-pdf.pdf'
     pageSize.value = 'fit'

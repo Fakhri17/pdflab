@@ -312,6 +312,7 @@ export const useSplitStore = defineStore('split', () => {
     orderedPages.value = []
     combinedSplitPoints.value = []
     error.value = ''
+    isProcessing.value = false
     processProgress.value = 0
     splitEveryEnabled.value = false
     splitEveryCount.value = 1
