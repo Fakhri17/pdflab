@@ -69,15 +69,23 @@ export function usePdfSplit() {
 
   async function splitPdfAt(file, splitPoints = [], pageOrder = []) {
     const source = await PDFDocument.load(await readFileAsArrayBuffer(file))
-    const pageCount = source.getPageCount()
-    const orderedPages =
-      pageOrder.length === pageCount &&
+    const sourcePageCount = source.getPageCount()
+    const hasValidPageOrder =
+      pageOrder.length > 0 &&
       pageOrder.every(
         (page) =>
-          page && Number.isInteger(page.number) && page.number > 0 && page.number <= pageCount,
+          page &&
+          Number.isInteger(page.number) &&
+          page.number > 0 &&
+          page.number <= sourcePageCount,
       )
-        ? pageOrder
-        : Array.from({ length: pageCount }, (_, index) => ({ number: index + 1, rotation: 0 }))
+    const orderedPages = hasValidPageOrder
+      ? pageOrder
+      : Array.from({ length: sourcePageCount }, (_, index) => ({
+          number: index + 1,
+          rotation: 0,
+        }))
+    const pageCount = orderedPages.length
     const points = [...new Set(splitPoints)]
       .filter((point) => Number.isInteger(point) && point > 0 && point < pageCount)
       .sort((first, second) => first - second)
