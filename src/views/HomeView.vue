@@ -1,5 +1,5 @@
 <script setup>
-import { ArrowRight, FileStack, LockKeyhole, RotateCw, Scissors, ShieldCheck, Zap } from '@lucide/vue'
+import { ArrowRight, FileImage, FileStack, LockKeyhole, RotateCw, Scissors, ShieldCheck, Zap } from '@lucide/vue'
 
 const tools = [
   {
@@ -25,6 +25,15 @@ const tools = [
     description: 'Putar, hapus, dan susun ulang halaman dalam satu file PDF.',
     icon: RotateCw,
     href: '/organize',
+    available: true,
+    label: 'Mulai gunakan',
+    tone: 'indigo',
+  },
+  {
+    name: 'Images to PDF',
+    description: 'Konversi PNG dan JPEG menjadi PDF, atur urutan, dan pilih ukuran halaman.',
+    icon: FileImage,
+    href: '/images-to-pdf',
     available: true,
     label: 'Mulai gunakan',
     tone: 'indigo',

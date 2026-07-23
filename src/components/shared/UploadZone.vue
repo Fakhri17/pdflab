@@ -4,6 +4,9 @@ import { FileUp, UploadCloud } from '@lucide/vue'
 
 const props = defineProps({
   multiple: { type: Boolean, default: true },
+  accept: { type: String, default: 'application/pdf,.pdf' },
+  dropLabel: { type: String, default: 'Tarik dan lepas file PDF di sini' },
+  uploadLabel: { type: String, default: 'Pilih file PDF' },
 })
 
 const emit = defineEmits(['files'])
@@ -47,7 +50,7 @@ function onDrop(event) {
     <input
       ref="input"
       type="file"
-      accept="application/pdf,.pdf"
+      :accept="props.accept"
       :multiple="props.multiple"
       class="hidden"
       @change="emitFiles($event.target.files)"
@@ -57,14 +60,14 @@ function onDrop(event) {
     >
       <UploadCloud :size="30" stroke-width="1.7" />
     </div>
-    <h2 class="text-lg font-semibold text-slate-900">Tarik dan lepas file PDF di sini</h2>
+    <h2 class="text-lg font-semibold text-slate-900">{{ props.dropLabel }}</h2>
     <p class="mt-2 text-sm text-slate-500">
       atau klik untuk memilih {{ props.multiple ? 'beberapa file sekaligus' : 'satu file' }}
     </p>
     <span
       class="mt-6 inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white"
     >
-      <FileUp :size="17" /> Pilih file PDF
+      <FileUp :size="17" /> {{ props.uploadLabel }}
     </span>
     <p class="mt-5 text-xs text-slate-400">
       Maksimal 20 MB per file · 100% client-side · File tidak pernah meninggalkan perangkat Anda

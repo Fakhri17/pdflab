@@ -27,6 +27,12 @@ const router = createRouter({
       component: () => import('@/views/OrganizeView.vue'),
       meta: { title: 'Organize PDF' },
     },
+    {
+      path: '/images-to-pdf',
+      name: 'images-to-pdf',
+      component: () => import('@/views/ImagesToPdfView.vue'),
+      meta: { title: 'Images to PDF' },
+    },
     { path: '/:pathMatch(.*)*', redirect: '/split' }
   ],
 })
