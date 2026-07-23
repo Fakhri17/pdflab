@@ -1,4 +1,4 @@
-import { PDFDocument, PageSizes } from 'pdf-lib'
+import { degrees, PDFDocument, PageSizes } from 'pdf-lib'
 import { readFileAsArrayBuffer } from '@/utils/file'
 
 const A4_WIDTH = PageSizes.A4[0]
@@ -76,7 +76,7 @@ export function useImagesToPdf() {
           ...position,
           width: drawnWidth,
           height: drawnHeight,
-          rotate: { angle: rotation, type: 'degrees' },
+          rotate: degrees(rotation)
         })
       }
 
