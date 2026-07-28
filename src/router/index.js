@@ -33,6 +33,12 @@ const router = createRouter({
       component: () => import('@/views/ImagesToPdfView.vue'),
       meta: { title: 'Images to PDF' },
     },
+    {
+      path: '/watermark',
+      name: 'watermark',
+      component: () => import('@/views/WatermarkView.vue'),
+      meta: { title: 'Add Watermark' },
+    },
     { path: '/:pathMatch(.*)*', redirect: '/split' }
   ],
 })

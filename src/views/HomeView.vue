@@ -1,5 +1,5 @@
 <script setup>
-import { ArrowRight, FileImage, FileStack, LockKeyhole, RotateCw, Scissors, ShieldCheck, Zap } from '@lucide/vue'
+import { ArrowRight, Droplets, FileImage, FileStack, LockKeyhole, RotateCw, Scissors, ShieldCheck, Zap } from '@lucide/vue'
 
 const tools = [
   {
@@ -34,6 +34,15 @@ const tools = [
     description: 'Konversi PNG dan JPEG menjadi PDF, atur urutan, dan pilih ukuran halaman.',
     icon: FileImage,
     href: '/images-to-pdf',
+    available: true,
+    label: 'Mulai gunakan',
+    tone: 'indigo',
+  },
+  {
+    name: 'Add Watermark',
+    description: 'Tambahkan watermark teks atau gambar dengan posisi, opacity, dan halaman yang fleksibel.',
+    icon: Droplets,
+    href: '/watermark',
     available: true,
     label: 'Mulai gunakan',
     tone: 'indigo',

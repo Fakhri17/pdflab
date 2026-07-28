@@ -1,5 +1,5 @@
 <script setup>
-import { FileImage, FileStack } from '@lucide/vue'
+import { Droplets, FileImage, FileStack } from '@lucide/vue'
 </script>
 
 <template>
@@ -20,6 +20,7 @@ import { FileImage, FileStack } from '@lucide/vue'
         <RouterLink to="/merge" class="rounded-lg px-3 py-2 transition hover:bg-indigo-50 hover:text-indigo-700">Merge</RouterLink>
         <RouterLink to="/organize" class="rounded-lg px-3 py-2 transition hover:bg-indigo-50 hover:text-indigo-700">Organize</RouterLink>
         <RouterLink to="/images-to-pdf" class="inline-flex items-center gap-1 rounded-lg px-3 py-2 transition hover:bg-indigo-50 hover:text-indigo-700"><FileImage :size="15" /> Images</RouterLink>
+        <RouterLink to="/watermark" class="inline-flex items-center gap-1 rounded-lg px-3 py-2 transition hover:bg-indigo-50 hover:text-indigo-700"><Droplets :size="15" /> Watermark</RouterLink>
       </nav>
     </div>
   </header>

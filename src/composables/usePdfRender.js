@@ -17,7 +17,7 @@ function canvasToBlobUrl(canvas) {
 }
 
 export function usePdfRender() {
-  async function renderPdf(file, onProgress, onPhase, onPage) {
+  async function renderPdf(file, onProgress, onPhase, onPage, pageLimit = Infinity, previewWidth = 180) {
     if (!file || file.size === 0) throw new Error('File PDF kosong atau tidak dapat dibaca.')
 
     onPhase?.('reading')
@@ -25,20 +25,21 @@ export function usePdfRender() {
 
     onPhase?.('parsing')
     const pdf = await pdfjsLib.getDocument({ data }).promise
-    const pages = Array.from({ length: pdf.numPages })
+    const pages = Array.from({ length: Math.min(pdf.numPages, pageLimit) })
+    const pagesToRender = pages.length
     let nextPageNumber = 1
     let completedPages = 0
-    onPhase?.('rendering', pdf.numPages)
-    onProgress?.(0, pdf.numPages)
+    onPhase?.('rendering', pagesToRender)
+    onProgress?.(0, pagesToRender)
 
     async function renderNextPage() {
-      while (nextPageNumber <= pdf.numPages) {
+      while (nextPageNumber <= pagesToRender) {
         const pageNumber = nextPageNumber
         nextPageNumber += 1
 
         const page = await pdf.getPage(pageNumber)
         const baseViewport = page.getViewport({ scale: 1 })
-        const scale = Math.min(1.2, 180 / baseViewport.width)
+        const scale = Math.min(2.5, previewWidth / baseViewport.width)
         const viewport = page.getViewport({ scale })
         const canvas = document.createElement('canvas')
         const context = canvas.getContext('2d')
@@ -52,18 +53,25 @@ export function usePdfRender() {
         context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
 
         await page.render({ canvasContext: context, viewport }).promise
-        const renderedPage = { number: pageNumber, image: await canvasToBlobUrl(canvas) }
+        const renderedPage = {
+          number: pageNumber,
+          image: await canvasToBlobUrl(canvas),
+          width: viewport.width,
+          height: viewport.height,
+          baseWidth: baseViewport.width,
+          baseHeight: baseViewport.height,
+        }
         canvas.width = 0
         canvas.height = 0
         pages[pageNumber - 1] = renderedPage
         completedPages += 1
         onPage?.(renderedPage)
-        onProgress?.(completedPages, pdf.numPages)
+        onProgress?.(completedPages, pagesToRender)
         page.cleanup()
       }
     }
 
-    const renderConcurrency = Math.min(3, pdf.numPages)
+    const renderConcurrency = Math.min(3, pagesToRender)
     await Promise.all(Array.from({ length: renderConcurrency }, () => renderNextPage()))
 
     return { pageCount: pdf.numPages, pages }
