@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onUnmounted } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import {
   AlertCircle,
   ArrowRight,
@@ -9,6 +9,7 @@ import {
   Plus,
   RotateCcw,
   RotateCw,
+  Search,
   ShieldCheck,
   Trash2,
   Undo2,
@@ -17,6 +18,7 @@ import Draggable from 'vuedraggable'
 import UploadZone from '@/components/shared/UploadZone.vue'
 import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
+import PdfPreviewModal from '@/components/shared/PdfPreviewModal.vue'
 import { useOrganizeStore } from '@/stores/useOrganizeStore'
 
 const store = useOrganizeStore()
@@ -25,6 +27,27 @@ onUnmounted(() => {
   store.reset()
 })
 const pageLabel = computed(() => `${store.activePageCount} dari ${store.pageCount} halaman aktif`)
+const previewOpen = ref(false)
+const previewPage = ref(null)
+
+function openPreview(page) {
+  previewPage.value = page
+  previewOpen.value = true
+}
+function closePreview() {
+  previewOpen.value = false
+  previewPage.value = null
+}
+function handlePreviewPageChange(pageNumber) {
+  const nextPage = store.pages.find((page) => page.number === pageNumber)
+  if (nextPage) previewPage.value = nextPage
+}
+function rotatePreview() {
+  if (previewPage.value) store.rotatePage(previewPage.value.id)
+}
+function removePreview() {
+  if (previewPage.value && !previewPage.value.deleted) store.toggleDeleted(previewPage.value.id)
+}
 
 function handleFiles(fileList, input) {
   store.addFile(fileList)
@@ -116,6 +139,7 @@ function formatSize(bytes) {
               <article class="group relative overflow-hidden rounded-2xl border bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md" :class="page.deleted ? 'border-slate-300 opacity-55' : 'border-slate-200'">
                 <div class="absolute left-3 top-3 z-10 grid size-7 place-items-center rounded-lg bg-white/95 text-xs font-bold text-slate-600 shadow-sm">{{ index + 1 }}</div>
                 <div class="absolute right-3 top-3 z-10 flex gap-1 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+                  <button class="rounded-lg bg-white/95 p-1.5 text-slate-500 shadow-sm transition hover:bg-indigo-50 hover:text-indigo-700" title="Lihat preview lebih jelas" @mousedown.stop @click.stop="openPreview(page)"><Search :size="16" /></button>
                   <button class="rounded-lg bg-white/95 p-1.5 text-slate-500 shadow-sm transition hover:bg-indigo-50 hover:text-indigo-700" title="Putar 90 derajat" @click="store.rotatePage(page.id)"><RotateCw :size="16" /></button>
                   <button class="rounded-lg bg-white/95 p-1.5 text-slate-500 shadow-sm transition hover:bg-emerald-50 hover:text-emerald-700" :title="page.deleted ? 'Pulihkan halaman' : 'Hapus halaman'" @click="store.toggleDeleted(page.id)"><Undo2 v-if="page.deleted" :size="16" /><Trash2 v-else :size="16" /></button>
                 </div>
@@ -141,6 +165,19 @@ function formatSize(bytes) {
       <p class="mx-auto mt-4 max-w-4xl px-4 text-center text-sm text-slate-500">{{ formatSize(store.file.size) }} · Hanya struktur halaman yang diubah, bukan isi PDF.</p>
     </template>
   </main>
+  <PdfPreviewModal
+    :open="previewOpen"
+    :file="store.file"
+    :page="previewPage?.number || 1"
+    :rotation="previewPage?.rotation || 0"
+    :can-delete="!previewPage?.deleted"
+    :title="previewPage ? `Halaman ${previewPage.number}` : 'Preview PDF'"
+    delete-label="Hapus halaman"
+    @close="closePreview"
+    @page-change="handlePreviewPageChange"
+    @rotate="rotatePreview"
+    @remove="removePreview"
+  />
 </template>
 
 <style scoped>

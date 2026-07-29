@@ -1,10 +1,11 @@
 <script setup>
 import { computed, onUnmounted, ref } from 'vue'
-import { AlertCircle, ArrowRight, CheckCircle2, FileStack, GripVertical, Plus, RotateCw, ShieldCheck, Trash2, UploadCloud } from '@lucide/vue'
+import { AlertCircle, ArrowRight, CheckCircle2, FileStack, GripVertical, Plus, RotateCw, Search, ShieldCheck, Trash2, UploadCloud } from '@lucide/vue'
 import Draggable from 'vuedraggable'
 import UploadZone from '@/components/shared/UploadZone.vue'
 import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
+import PdfPreviewModal from '@/components/shared/PdfPreviewModal.vue'
 import { useMergeStore } from '@/stores/useMergeStore'
 
 const store = useMergeStore()
@@ -16,6 +17,23 @@ const isDraggingFiles = ref(false)
 const dragDepth = ref(0)
 const readyCount = computed(() => store.readyFiles.length)
 const hasLoadingFiles = computed(() => store.files.some((file) => file.status === 'loading'))
+const previewOpen = ref(false)
+const previewFile = ref(null)
+
+function openPreview(file) {
+  previewFile.value = file
+  previewOpen.value = true
+}
+function closePreview() {
+  previewOpen.value = false
+  previewFile.value = null
+}
+function rotatePreview() {
+  if (previewFile.value) store.rotateFile(previewFile.value.id)
+}
+function removePreview() {
+  if (previewFile.value) store.removeFile(previewFile.value.id)
+}
 
 function handleFiles(fileList, input) {
   store.addFiles(fileList)
@@ -121,6 +139,7 @@ function formatSize(bytes) {
               <article class="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
                 <div class="absolute left-3 top-3 z-10 grid size-7 place-items-center rounded-lg bg-white/95 text-xs font-bold text-slate-500 shadow-sm">{{ index + 1 }}</div>
                 <div class="absolute right-3 top-3 z-10 flex gap-1">
+                  <button v-if="file.status === 'ready'" class="rounded-lg bg-white/95 p-1.5 text-slate-400 opacity-0 shadow-sm transition group-hover:opacity-100 hover:bg-indigo-50 hover:text-indigo-600 focus:opacity-100" title="Lihat preview lebih jelas" @mousedown.stop @click.stop="openPreview(file)"><Search :size="16" /></button>
                   <button class="rounded-lg bg-white/95 p-1.5 text-slate-400 shadow-sm transition hover:bg-indigo-50 hover:text-indigo-600" title="Putar semua halaman 90 derajat" @click="store.rotateFile(file.id)"><RotateCw :size="16" /></button>
                   <button class="rounded-lg bg-white/95 p-1.5 text-slate-400 shadow-sm transition hover:bg-red-50 hover:text-red-600" title="Hapus file" @click="store.removeFile(file.id)"><Trash2 :size="16" /></button>
                 </div>
@@ -154,6 +173,16 @@ function formatSize(bytes) {
       <ProgressBar v-if="store.isProcessing" class="mx-auto mt-4 max-w-4xl px-4" :value="store.processProgress" label="Menggabungkan PDF..." />
     </template>
   </main>
+  <PdfPreviewModal
+    :open="previewOpen"
+    :file="previewFile?.file"
+    :rotation="previewFile?.rotation || 0"
+    :title="previewFile?.name || 'Preview PDF'"
+    delete-label="Hapus file"
+    @close="closePreview"
+    @rotate="rotatePreview"
+    @remove="removePreview"
+  />
 </template>
 
 <style scoped>

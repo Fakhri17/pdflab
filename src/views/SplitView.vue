@@ -15,6 +15,7 @@ import {
 import UploadZone from '@/components/shared/UploadZone.vue'
 import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
+import PdfPreviewModal from '@/components/shared/PdfPreviewModal.vue'
 import PagePreview from '@/features/split/components/PagePreview.vue'
 import { useSplitStore } from '@/stores/split'
 
@@ -33,7 +34,29 @@ const finishLabel = computed(() => {
 const isDraggingFiles = ref(false)
 const externalDragDepth = ref(0)
 const isPageDragging = ref(false)
+const previewOpen = ref(false)
+const previewPage = ref(null)
 
+function openPreview(page) {
+  previewPage.value = page
+  previewOpen.value = true
+}
+function closePreview() {
+  previewOpen.value = false
+  previewPage.value = null
+}
+function handlePreviewPageChange(pageNumber) {
+  const nextPage = store.orderedPages.find(
+    (page) => page.fileId === previewPage.value?.fileId && page.number === pageNumber,
+  )
+  if (nextPage) previewPage.value = nextPage
+}
+function rotatePreview() {
+  if (previewPage.value) store.rotatePage(previewPage.value.id)
+}
+function removePreview() {
+  if (previewPage.value) store.removePage(previewPage.value.id)
+}
 
 function handleFiles(fileList, input) {
   store.addFiles(fileList)
@@ -249,6 +272,7 @@ function handlePreviewDrop(event) {
                 grid
                 @toggle-split="store.toggleCombinedSplitPoint($event)"
                 @page-action="handlePageAction"
+                @page-preview="openPreview"
                 @drag-start="isPageDragging = true"
                 @drag-end="isPageDragging = false"
               />
@@ -302,4 +326,16 @@ function handlePreviewDrop(event) {
       />
     </template>
   </main>
+  <PdfPreviewModal
+    :open="previewOpen"
+    :file="previewPage?.file"
+    :page="previewPage?.number || 1"
+    :rotation="previewPage?.rotation || 0"
+    :title="previewPage ? `${previewPage.fileName} · Halaman ${previewPage.number}` : 'Preview PDF'"
+    delete-label="Hapus halaman"
+    @close="closePreview"
+    @page-change="handlePreviewPageChange"
+    @rotate="rotatePreview"
+    @remove="removePreview"
+  />
 </template>

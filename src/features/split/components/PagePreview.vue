@@ -1,5 +1,5 @@
 <script setup>
-import { Copy, RotateCw, Scissors, Trash2 } from '@lucide/vue'
+import { Copy, RotateCw, Scissors, Search, Trash2 } from '@lucide/vue'
 import draggable from 'vuedraggable'
 
 const props = defineProps({
@@ -9,7 +9,7 @@ const props = defineProps({
   vertical: { type: Boolean, default: false },
   grid: { type: Boolean, default: false },
 })
-const emit = defineEmits(['toggle-split', 'page-action', 'drag-start', 'drag-end'])
+const emit = defineEmits(['toggle-split', 'page-action', 'page-preview', 'drag-start', 'drag-end'])
 const badgeClasses = [
   'bg-rose-100 text-rose-700',
   'bg-amber-100 text-amber-700',
@@ -68,6 +68,13 @@ const badgeClasses = [
                             @click.stop
             >
 
+              <button
+                class="grid size-7 place-items-center rounded hover:bg-indigo-50 hover:text-indigo-600"
+                title="Lihat preview lebih jelas"
+                @click="emit('page-preview', page)"
+              >
+                <Search :size="15" />
+              </button>
               <button
                 class="grid size-7 place-items-center rounded hover:bg-indigo-50 hover:text-indigo-600"
                 title="Putar 90°"

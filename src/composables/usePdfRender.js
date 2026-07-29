@@ -77,5 +77,29 @@ export function usePdfRender() {
     return { pageCount: pdf.numPages, pages }
   }
 
-  return { renderPdf }
+  async function renderPage(file, pageNumber, previewWidth = 900) {
+    if (!file || file.size === 0) throw new Error('File PDF kosong atau tidak dapat dibaca.')
+    const data = new Uint8Array(await readFileAsArrayBuffer(file))
+    const pdf = await pdfjsLib.getDocument({ data }).promise
+    const safePageNumber = Math.min(pdf.numPages, Math.max(1, pageNumber))
+    const page = await pdf.getPage(safePageNumber)
+    const baseViewport = page.getViewport({ scale: 1 })
+    const scale = Math.min(3, previewWidth / baseViewport.width)
+    const viewport = page.getViewport({ scale })
+    const canvas = document.createElement('canvas')
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('Browser tidak mendukung rendering canvas.')
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2)
+    canvas.width = Math.ceil(viewport.width * pixelRatio)
+    canvas.height = Math.ceil(viewport.height * pixelRatio)
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
+    await page.render({ canvasContext: context, viewport }).promise
+    const image = await canvasToBlobUrl(canvas)
+    canvas.width = 0
+    canvas.height = 0
+    page.cleanup()
+    return { image, pageCount: pdf.numPages, width: viewport.width, height: viewport.height }
+  }
+
+  return { renderPdf, renderPage }
 }
