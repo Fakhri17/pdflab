@@ -39,7 +39,7 @@ const router = createRouter({
       component: () => import('@/views/WatermarkView.vue'),
       meta: { title: 'Add Watermark' },
     },
-    { path: '/:pathMatch(.*)*', redirect: '/split' }
+    { path: '/:pathMatch(.*)*', redirect: '/split' },
   ],
 })
 

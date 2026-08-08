@@ -17,7 +17,9 @@ export const useMergeStore = defineStore('merge', () => {
 
   const hasFiles = computed(() => files.value.length > 0)
   const readyFiles = computed(() => files.value.filter((file) => file.status === 'ready'))
-  const totalPages = computed(() => readyFiles.value.reduce((total, file) => total + file.pageCount, 0))
+  const totalPages = computed(() =>
+    readyFiles.value.reduce((total, file) => total + file.pageCount, 0),
+  )
   const canMerge = computed(
     () => readyFiles.value.length >= 2 && readyFiles.value.length === files.value.length,
   )
@@ -25,8 +27,10 @@ export const useMergeStore = defineStore('merge', () => {
   function getPdfErrorMessage(caught) {
     const message = caught?.message || ''
     if (/worker/i.test(message)) return 'PDF renderer gagal dimuat. Refresh halaman lalu coba lagi.'
-    if (/password|encrypted/i.test(message)) return 'PDF ini diproteksi password dan tidak dapat diproses.'
-    if (/invalid|corrupt|format/i.test(message)) return 'File PDF corrupt atau formatnya tidak valid.'
+    if (/password|encrypted/i.test(message))
+      return 'PDF ini diproteksi password dan tidak dapat diproses.'
+    if (/invalid|corrupt|format/i.test(message))
+      return 'File PDF corrupt atau formatnya tidak valid.'
     return 'File tidak dapat dibaca. Pastikan PDF tidak corrupt atau diproteksi password.'
   }
 
@@ -37,7 +41,8 @@ export const useMergeStore = defineStore('merge', () => {
       (file) => file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf'),
     )
     const oversized = incoming.find((file) => file.size > MAX_FILE_SIZE)
-    if (invalid) error.value = `${invalid.name} bukan file PDF. Hanya file .pdf yang dapat diproses.`
+    if (invalid)
+      error.value = `${invalid.name} bukan file PDF. Hanya file .pdf yang dapat diproses.`
     else if (oversized) error.value = `${oversized.name} melebihi batas ukuran maksimal 20 MB.`
 
     for (const file of incoming.filter(
@@ -100,7 +105,9 @@ export const useMergeStore = defineStore('merge', () => {
   }
 
   function setOutputName(value) {
-    const normalized = String(value || '').trim().replace(/\.pdf$/i, '')
+    const normalized = String(value || '')
+      .trim()
+      .replace(/\.pdf$/i, '')
     outputName.value = `${normalized || 'merged-document'}.pdf`
   }
 
@@ -110,12 +117,9 @@ export const useMergeStore = defineStore('merge', () => {
     isProcessing.value = true
     processProgress.value = 0
     try {
-      const blob = await mergePdfs(
-        files.value,
-        (progress) => {
-          processProgress.value = progress
-        },
-      )
+      const blob = await mergePdfs(files.value, (progress) => {
+        processProgress.value = progress
+      })
       saveAs(blob, outputName.value)
       processProgress.value = 100
     } catch (caught) {

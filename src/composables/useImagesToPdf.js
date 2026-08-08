@@ -51,9 +51,8 @@ export function useImagesToPdf() {
 
     for (const [index, image] of images.entries()) {
       const bytes = await readFileAsArrayBuffer(image.file)
-      const embedded = image.mime === 'image/png'
-        ? await output.embedPng(bytes)
-        : await output.embedJpg(bytes)
+      const embedded =
+        image.mime === 'image/png' ? await output.embedPng(bytes) : await output.embedJpg(bytes)
       const width = image.width || embedded.width
       const height = image.height || embedded.height
       const rotation = image.rotation || 0
@@ -62,9 +61,18 @@ export function useImagesToPdf() {
       if (options.pageSize === 'fit') {
         const page = output.addPage([rotated.width, rotated.height])
         const position = getDrawPosition(rotated.width, rotated.height, width, height, rotation)
-        page.drawImage(embedded, { ...position, width, height, rotate: { angle: rotation, type: 'degrees' } })
+        page.drawImage(embedded, {
+          ...position,
+          width,
+          height,
+          rotate: { angle: rotation, type: 'degrees' },
+        })
       } else {
-        const [pageWidth, pageHeight] = getPageSize(rotated.width, rotated.height, options.orientation)
+        const [pageWidth, pageHeight] = getPageSize(
+          rotated.width,
+          rotated.height,
+          options.orientation,
+        )
         const availableWidth = pageWidth - margin * 2
         const availableHeight = pageHeight - margin * 2
         const scale = Math.min(availableWidth / rotated.width, availableHeight / rotated.height)
@@ -76,7 +84,7 @@ export function useImagesToPdf() {
           ...position,
           width: drawnWidth,
           height: drawnHeight,
-          rotate: degrees(rotation)
+          rotate: degrees(rotation),
         })
       }
 

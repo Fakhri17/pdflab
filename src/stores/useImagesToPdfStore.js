@@ -10,7 +10,10 @@ const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg']
 
 function isSupportedImage(file) {
   const name = file.name.toLowerCase()
-  return IMAGE_TYPES.includes(file.type) || IMAGE_EXTENSIONS.some((extension) => name.endsWith(extension))
+  return (
+    IMAGE_TYPES.includes(file.type) ||
+    IMAGE_EXTENSIONS.some((extension) => name.endsWith(extension))
+  )
 }
 
 export const useImagesToPdfStore = defineStore('imagesToPdf', () => {
@@ -39,13 +42,18 @@ export const useImagesToPdfStore = defineStore('imagesToPdf', () => {
       error.value = `${oversized.name} melebihi batas ukuran maksimal 20 MB.`
     }
 
-    for (const file of incoming.filter((item) => isSupportedImage(item) && item.size <= MAX_FILE_SIZE)) {
+    for (const file of incoming.filter(
+      (item) => isSupportedImage(item) && item.size <= MAX_FILE_SIZE,
+    )) {
       const entry = reactive({
         id: createId(),
         file,
         name: file.name,
         size: file.size,
-        mime: file.type === 'image/png' || file.name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg',
+        mime:
+          file.type === 'image/png' || file.name.toLowerCase().endsWith('.png')
+            ? 'image/png'
+            : 'image/jpeg',
         thumbnail: URL.createObjectURL(file),
         width: 0,
         height: 0,
@@ -85,7 +93,9 @@ export const useImagesToPdfStore = defineStore('imagesToPdf', () => {
   }
 
   function setOutputName(value) {
-    const normalized = String(value || '').trim().replace(/\.pdf$/i, '')
+    const normalized = String(value || '')
+      .trim()
+      .replace(/\.pdf$/i, '')
     outputName.value = `${normalized || 'images-to-pdf'}.pdf`
   }
 
@@ -95,9 +105,13 @@ export const useImagesToPdfStore = defineStore('imagesToPdf', () => {
     isProcessing.value = true
     processProgress.value = 0
     try {
-      const blob = await createPdf(readyFiles.value, { pageSize: pageSize.value, orientation: orientation.value }, (progress) => {
-        processProgress.value = progress
-      })
+      const blob = await createPdf(
+        readyFiles.value,
+        { pageSize: pageSize.value, orientation: orientation.value },
+        (progress) => {
+          processProgress.value = progress
+        },
+      )
       saveAs(blob, outputName.value)
     } catch {
       error.value = 'PDF gagal dibuat. Pastikan semua gambar valid dan coba lagi.'
@@ -118,7 +132,23 @@ export const useImagesToPdfStore = defineStore('imagesToPdf', () => {
   }
 
   return {
-    files, pageSize, orientation, hasFiles, readyFiles, hasLoadingFiles, canGenerate,
-    isProcessing, processProgress, error, outputName, addFiles, rotateFile, rotateAll, removeFile, setOutputName, generatePdf, reset,
+    files,
+    pageSize,
+    orientation,
+    hasFiles,
+    readyFiles,
+    hasLoadingFiles,
+    canGenerate,
+    isProcessing,
+    processProgress,
+    error,
+    outputName,
+    addFiles,
+    rotateFile,
+    rotateAll,
+    removeFile,
+    setOutputName,
+    generatePdf,
+    reset,
   }
 })

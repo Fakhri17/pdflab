@@ -6,18 +6,29 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
 
 function canvasToBlobUrl(canvas) {
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (!blob) {
-        reject(new Error('Preview halaman gagal dibuat.'))
-        return
-      }
-      resolve(URL.createObjectURL(blob))
-    }, 'image/jpeg', 0.78)
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          reject(new Error('Preview halaman gagal dibuat.'))
+          return
+        }
+        resolve(URL.createObjectURL(blob))
+      },
+      'image/jpeg',
+      0.78,
+    )
   })
 }
 
 export function usePdfRender() {
-  async function renderPdf(file, onProgress, onPhase, onPage, pageLimit = Infinity, previewWidth = 180) {
+  async function renderPdf(
+    file,
+    onProgress,
+    onPhase,
+    onPage,
+    pageLimit = Infinity,
+    previewWidth = 180,
+  ) {
     if (!file || file.size === 0) throw new Error('File PDF kosong atau tidak dapat dibaca.')
 
     onPhase?.('reading')

@@ -29,26 +29,24 @@ const badgeClasses = [
     handle=".page-drag-handle"
     :animation="200"
     :class="
-          props.grid
-            ? 'grid grid-cols-2 items-start gap-x-2 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7'
-            : props.vertical
-              ? 'flex flex-col items-center'
-              : 'flex items-start'
-        "
+      props.grid
+        ? 'grid grid-cols-2 items-start gap-x-2 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7'
+        : props.vertical
+          ? 'flex flex-col items-center'
+          : 'flex items-start'
+    "
     @start="emit('drag-start')"
     @end="emit('drag-end')"
   >
     <template #item="{ element: page, index }">
       <div
-              :class="
-                props.grid || !props.vertical
-                  ? 'flex shrink-0 items-start'
-                  : 'flex flex-col items-center'
-              "
-            >
+        :class="
+          props.grid || !props.vertical ? 'flex shrink-0 items-start' : 'flex flex-col items-center'
+        "
+      >
         <figure
-                  :class="props.vertical ? 'group w-44 shrink-0 sm:w-52' : 'group w-36 shrink-0 sm:w-40'"
-                >
+          :class="props.vertical ? 'group w-44 shrink-0 sm:w-52' : 'group w-36 shrink-0 sm:w-40'"
+        >
           <div
             class="page-drag-handle relative cursor-grab overflow-hidden rounded-sm border border-slate-200 bg-white p-1.5 shadow-md shadow-slate-300/40 active:cursor-grabbing"
             :title="`Seret halaman ${page.number} dari ${page.fileName} untuk mengubah urutan`"
@@ -64,10 +62,9 @@ const badgeClasses = [
             <div
               class="absolute right-1.5 top-1.5 z-20 flex translate-y-1 items-center gap-0.5 rounded-md border border-slate-200 bg-white/95 p-0.5 text-slate-600 opacity-0 shadow-lg transition-all group-hover:translate-y-0 group-hover:opacity-100"
               @mousedown.stop
-                            @pointerdown.stop
-                            @click.stop
+              @pointerdown.stop
+              @click.stop
             >
-
               <button
                 class="grid size-7 place-items-center rounded hover:bg-indigo-50 hover:text-indigo-600"
                 title="Lihat preview lebih jelas"

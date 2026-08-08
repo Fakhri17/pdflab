@@ -1,5 +1,15 @@
 <script setup>
-import { ArrowRight, Droplets, FileImage, FileStack, LockKeyhole, RotateCw, Scissors, ShieldCheck, Zap } from '@lucide/vue'
+import {
+  ArrowRight,
+  Droplets,
+  FileImage,
+  FileStack,
+  LockKeyhole,
+  RotateCw,
+  Scissors,
+  ShieldCheck,
+  Zap,
+} from '@lucide/vue'
 
 const tools = [
   {
@@ -40,7 +50,8 @@ const tools = [
   },
   {
     name: 'Add Watermark',
-    description: 'Tambahkan watermark teks atau gambar dengan posisi, opacity, dan halaman yang fleksibel.',
+    description:
+      'Tambahkan watermark teks atau gambar dengan posisi, opacity, dan halaman yang fleksibel.',
     icon: Droplets,
     href: '/watermark',
     available: true,
@@ -76,8 +87,8 @@ const tools = [
           Semua tools PDF yang kamu butuhkan.
         </h1>
         <p class="mx-auto mt-5 max-w-2xl text-base leading-7 text-slate-500 sm:text-lg">
-          Kelola file PDF langsung dari browser. Sederhana, cepat, dan file tetap berada di perangkat
-          kamu.
+          Kelola file PDF langsung dari browser. Sederhana, cepat, dan file tetap berada di
+          perangkat kamu.
         </p>
       </div>
     </section>
@@ -111,19 +122,29 @@ const tools = [
           <div class="pointer-events-none relative z-10 flex items-start justify-between">
             <span
               class="grid size-12 place-items-center rounded-2xl"
-              :class="tool.available ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200' : 'bg-slate-100 text-slate-400'"
+              :class="
+                tool.available
+                  ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200'
+                  : 'bg-slate-100 text-slate-400'
+              "
             >
               <component :is="tool.icon" :size="23" />
             </span>
             <span
               class="rounded-full px-2.5 py-1 text-[11px] font-semibold"
-              :class="tool.available ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'"
+              :class="
+                tool.available ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
+              "
             >
               {{ tool.label }}
             </span>
           </div>
-          <h3 class="pointer-events-none relative z-10 mt-7 text-xl font-bold text-slate-900">{{ tool.name }}</h3>
-          <p class="pointer-events-none relative z-10 mt-2 text-sm leading-6 text-slate-500">{{ tool.description }}</p>
+          <h3 class="pointer-events-none relative z-10 mt-7 text-xl font-bold text-slate-900">
+            {{ tool.name }}
+          </h3>
+          <p class="pointer-events-none relative z-10 mt-2 text-sm leading-6 text-slate-500">
+            {{ tool.description }}
+          </p>
           <span
             v-if="tool.available"
             class="pointer-events-none relative z-10 mt-auto inline-flex w-fit items-center gap-2 pt-6 text-sm font-semibold text-indigo-700 transition group-hover:gap-3"

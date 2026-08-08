@@ -224,7 +224,9 @@ function handlePreviewDrop(event) {
             </div>
             <span class="text-sm text-slate-600">halaman</span>
             <button
-              :disabled="!readyCount || !allFilesReady || !store.orderedPages.length || store.isProcessing"
+              :disabled="
+                !readyCount || !allFilesReady || !store.orderedPages.length || store.isProcessing
+              "
               class="inline-flex min-w-44 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-200 transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
               @click="store.processSplit"
             >
@@ -261,10 +263,7 @@ function handlePreviewDrop(event) {
 
         <div class="mx-auto max-w-[1600px] pb-5">
           <div class="flex flex-col items-center">
-            <div
-              v-if="store.orderedPages.length"
-              class="flex shrink-0 items-start"
-            >
+            <div v-if="store.orderedPages.length" class="flex shrink-0 items-start">
               <PagePreview
                 :pages="store.orderedPages"
                 :splittable="true"

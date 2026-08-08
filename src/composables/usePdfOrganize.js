@@ -12,7 +12,8 @@ export function usePdfOrganize() {
 
     const source = await PDFDocument.load(await readFileAsArrayBuffer(file))
     const activeEntries = pageEntries.filter((entry) => !entry.deleted)
-    if (!activeEntries.length) throw new Error('Pertahankan setidaknya satu halaman untuk disimpan.')
+    if (!activeEntries.length)
+      throw new Error('Pertahankan setidaknya satu halaman untuk disimpan.')
 
     const output = await PDFDocument.create()
     const copiedPages = await output.copyPages(

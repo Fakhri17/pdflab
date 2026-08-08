@@ -162,7 +162,9 @@ export const useSplitStore = defineStore('split', () => {
   function toggleCombinedSplitPoint(pagePosition) {
     if (pagePosition < 1 || pagePosition >= orderedPages.value.length) return
     if (combinedSplitPoints.value.includes(pagePosition)) {
-      combinedSplitPoints.value = combinedSplitPoints.value.filter((point) => point !== pagePosition)
+      combinedSplitPoints.value = combinedSplitPoints.value.filter(
+        (point) => point !== pagePosition,
+      )
     } else {
       combinedSplitPoints.value = [...combinedSplitPoints.value, pagePosition].sort(
         (first, second) => first - second,

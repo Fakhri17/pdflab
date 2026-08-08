@@ -29,13 +29,18 @@ export const useOrganizeStore = defineStore('organize', () => {
   const activePageCount = computed(() => activePages.value.length)
   const canProcess = computed(() => activePageCount.value > 0 && !isLoading.value)
   const hasChanges = computed(() =>
-    pages.value.some((page, index) => page.deleted || page.rotation !== 0 || page.id !== originalPages.value[index]?.id),
+    pages.value.some(
+      (page, index) =>
+        page.deleted || page.rotation !== 0 || page.id !== originalPages.value[index]?.id,
+    ),
   )
 
   function getPdfErrorMessage(caught) {
     const message = caught?.message || ''
-    if (/password|encrypted/i.test(message)) return 'PDF ini diproteksi password dan tidak dapat diproses.'
-    if (/invalid|corrupt|format|xref/i.test(message)) return 'File PDF corrupt atau formatnya tidak valid.'
+    if (/password|encrypted/i.test(message))
+      return 'PDF ini diproteksi password dan tidak dapat diproses.'
+    if (/invalid|corrupt|format|xref/i.test(message))
+      return 'File PDF corrupt atau formatnya tidak valid.'
     if (/worker/i.test(message)) return 'PDF renderer gagal dimuat. Refresh halaman lalu coba lagi.'
     return 'File tidak dapat dibaca. Pastikan PDF tidak corrupt atau diproteksi password.'
   }
@@ -63,9 +68,10 @@ export const useOrganizeStore = defineStore('organize', () => {
     file.value = candidate
     isLoading.value = true
     renderProgress.value = 0
-    warning.value = candidate.size > LARGE_FILE_SIZE
-      ? 'File besar. Preview dan proses akhir mungkin membutuhkan waktu lebih lama.'
-      : ''
+    warning.value =
+      candidate.size > LARGE_FILE_SIZE
+        ? 'File besar. Preview dan proses akhir mungkin membutuhkan waktu lebih lama.'
+        : ''
     const entry = reactive({
       name: candidate.name,
       size: candidate.size,
@@ -139,7 +145,9 @@ export const useOrganizeStore = defineStore('organize', () => {
   }
 
   function setOutputName(value) {
-    const normalized = String(value || '').trim().replace(/\.pdf$/i, '')
+    const normalized = String(value || '')
+      .trim()
+      .replace(/\.pdf$/i, '')
     outputName.value = `${normalized || 'organized-document'}.pdf`
   }
 

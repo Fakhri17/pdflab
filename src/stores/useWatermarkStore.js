@@ -19,8 +19,21 @@ export const useWatermarkStore = defineStore('watermark', () => {
   const error = ref('')
   const warning = ref('')
   const options = reactive({
-    type: 'text', text: 'CONFIDENTIAL', fontSize: 48, fontFamily: 'Helvetica', fontStyle: 'normal', characterSpacing: 0, color: '#64748b', opacity: 25,
-    rotation: 45, imageScale: 35, imageRotation: 0, position: 'center', tile: false, tileSpacing: 72, pages: '',
+    type: 'text',
+    text: 'CONFIDENTIAL',
+    fontSize: 48,
+    fontFamily: 'Helvetica',
+    fontStyle: 'normal',
+    characterSpacing: 0,
+    color: '#64748b',
+    opacity: 25,
+    rotation: 45,
+    imageScale: 35,
+    imageRotation: 0,
+    position: 'center',
+    tile: false,
+    tileSpacing: 72,
+    pages: '',
   })
   const { renderPdf } = usePdfRender()
   const { watermarkPdf } = usePdfWatermark()
@@ -28,17 +41,23 @@ export const useWatermarkStore = defineStore('watermark', () => {
   let previewRequest = 0
 
   const hasFile = computed(() => Boolean(file.value))
-  const canProcess = computed(() => hasFile.value && !isLoading.value && !isProcessing.value && (
-    options.type === 'text' ? Boolean(options.text.trim()) : Boolean(imageFile.value)
-  ))
+  const canProcess = computed(
+    () =>
+      hasFile.value &&
+      !isLoading.value &&
+      !isProcessing.value &&
+      (options.type === 'text' ? Boolean(options.text.trim()) : Boolean(imageFile.value)),
+  )
 
   function clearUrl(url) {
     if (url?.startsWith('blob:')) URL.revokeObjectURL(url)
   }
 
   function pdfError(caught) {
-    if (/password|encrypted/i.test(caught?.message || '')) return 'PDF ini diproteksi password dan tidak dapat diproses.'
-    if (/invalid|corrupt|format|xref/i.test(caught?.message || '')) return 'File PDF corrupt atau formatnya tidak valid.'
+    if (/password|encrypted/i.test(caught?.message || ''))
+      return 'PDF ini diproteksi password dan tidak dapat diproses.'
+    if (/invalid|corrupt|format|xref/i.test(caught?.message || ''))
+      return 'File PDF corrupt atau formatnya tidak valid.'
     return caught?.message || 'File tidak dapat diproses. Pastikan format file benar.'
   }
 
@@ -57,7 +76,8 @@ export const useWatermarkStore = defineStore('watermark', () => {
     reset()
     file.value = candidate
     isLoading.value = true
-    warning.value = candidate.size > LARGE_FILE_SIZE ? 'File besar mungkin membutuhkan waktu lebih lama.' : ''
+    warning.value =
+      candidate.size > LARGE_FILE_SIZE ? 'File besar mungkin membutuhkan waktu lebih lama.' : ''
     try {
       const result = await renderPdf(candidate, undefined, undefined, undefined, 1, 720)
       basePreview.value = result.pages[0]?.image || null
@@ -92,7 +112,9 @@ export const useWatermarkStore = defineStore('watermark', () => {
 
   function schedulePreview() {
     if (previewTimer) window.clearTimeout(previewTimer)
-    previewTimer = window.setTimeout(() => { refreshPreview() }, 140)
+    previewTimer = window.setTimeout(() => {
+      refreshPreview()
+    }, 140)
   }
 
   watch(options, schedulePreview, { deep: true })
@@ -100,7 +122,8 @@ export const useWatermarkStore = defineStore('watermark', () => {
   function addImage(fileList) {
     const candidate = [...(fileList || [])][0]
     if (!candidate) return
-    const isImage = /^image\/(png|jpeg|jpg)$/.test(candidate.type) || /\.(png|jpe?g)$/i.test(candidate.name)
+    const isImage =
+      /^image\/(png|jpeg|jpg)$/.test(candidate.type) || /\.(png|jpe?g)$/i.test(candidate.name)
     if (!isImage) {
       error.value = 'Format gambar tidak didukung. Gunakan PNG atau JPG.'
       return
@@ -114,14 +137,23 @@ export const useWatermarkStore = defineStore('watermark', () => {
 
   async function process() {
     if (!canProcess.value) {
-      error.value = options.type === 'text' ? 'Isi teks watermark terlebih dahulu.' : 'Pilih gambar watermark terlebih dahulu.'
+      error.value =
+        options.type === 'text'
+          ? 'Isi teks watermark terlebih dahulu.'
+          : 'Pilih gambar watermark terlebih dahulu.'
       return
     }
     error.value = ''
     isProcessing.value = true
     progress.value = 0
     try {
-      const blob = await watermarkPdf(file.value, { ...options, imageFile: imageFile.value }, (value) => { progress.value = value })
+      const blob = await watermarkPdf(
+        file.value,
+        { ...options, imageFile: imageFile.value },
+        (value) => {
+          progress.value = value
+        },
+      )
       const baseName = file.value.name.replace(/\.pdf$/i, '')
       saveAs(blob, `${baseName}-watermarked.pdf`)
     } catch (caught) {
@@ -151,5 +183,25 @@ export const useWatermarkStore = defineStore('watermark', () => {
     warning.value = ''
   }
 
-  return { file, preview, basePreview, previewInfo, previewError, imageFile, imagePreview, isLoading, isProcessing, progress, error, warning, options, hasFile, canProcess, addFile, addImage, process, reset }
+  return {
+    file,
+    preview,
+    basePreview,
+    previewInfo,
+    previewError,
+    imageFile,
+    imagePreview,
+    isLoading,
+    isProcessing,
+    progress,
+    error,
+    warning,
+    options,
+    hasFile,
+    canProcess,
+    addFile,
+    addImage,
+    process,
+    reset,
+  }
 })
