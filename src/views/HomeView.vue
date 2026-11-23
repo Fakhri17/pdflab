@@ -60,11 +60,12 @@ const tools = [
   },
   {
     name: 'Compress PDF',
-    description: 'Kurangi ukuran file PDF tanpa alur yang rumit.',
+    description: 'Kurangi ukuran PDF dengan mengkompres ulang gambar langsung di browser.',
     icon: Zap,
-    available: false,
-    label: 'Segera hadir',
-    tone: 'slate',
+    href: '/compress',
+    available: true,
+    label: 'Mulai gunakan',
+    tone: 'indigo',
   },
 ]
 </script>

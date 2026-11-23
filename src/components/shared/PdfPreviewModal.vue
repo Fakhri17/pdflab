@@ -9,6 +9,7 @@ const props = defineProps({
   page: { type: Number, default: 1 },
   title: { type: String, default: 'Preview PDF' },
   rotation: { type: Number, default: 0 },
+  canRotate: { type: Boolean, default: true },
   canDelete: { type: Boolean, default: true },
   deleteLabel: { type: String, default: 'Hapus item' },
 })
@@ -132,6 +133,7 @@ onUnmounted(() => {
           <ChevronRight :size="20" />
         </button>
         <button
+          v-if="canRotate"
           class="rounded-lg p-2 transition hover:bg-white/15"
           title="Putar 90 derajat"
           @click="rotate"

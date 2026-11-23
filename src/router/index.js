@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  scrollBehavior: (to, from, savedPosition) => savedPosition || { top: 0 },
   routes: [
     {
       path: '/',
@@ -38,6 +39,12 @@ const router = createRouter({
       name: 'watermark',
       component: () => import('@/views/WatermarkView.vue'),
       meta: { title: 'Add Watermark' },
+    },
+    {
+      path: '/compress',
+      name: 'compress',
+      component: () => import('@/views/CompressView.vue'),
+      meta: { title: 'Compress PDF' },
     },
     { path: '/:pathMatch(.*)*', redirect: '/split' },
   ],

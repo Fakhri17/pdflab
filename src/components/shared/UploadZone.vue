@@ -7,6 +7,7 @@ const props = defineProps({
   accept: { type: String, default: 'application/pdf,.pdf' },
   dropLabel: { type: String, default: 'Tarik dan lepas file PDF di sini' },
   uploadLabel: { type: String, default: 'Pilih file PDF' },
+  hint: { type: String, default: 'Maksimal 20 MB per file · 100% client-side · File tidak pernah meninggalkan perangkat Anda' },
 })
 
 const emit = defineEmits(['files'])
@@ -70,7 +71,7 @@ function onDrop(event) {
       <FileUp :size="17" /> {{ props.uploadLabel }}
     </span>
     <p class="mt-5 text-xs text-slate-400">
-      Maksimal 20 MB per file · 100% client-side · File tidak pernah meninggalkan perangkat Anda
+      {{ props.hint }}
     </p>
   </div>
 </template>

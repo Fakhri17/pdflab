@@ -10,6 +10,7 @@ const navLinks = [
   { name: 'Organize', path: '/organize' },
   { name: 'Images', path: '/images-to-pdf' },
   { name: 'Watermark', path: '/watermark' },
+  { name: 'Compress', path: '/compress' },
 ]
 </script>
 
