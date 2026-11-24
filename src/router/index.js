@@ -46,6 +46,30 @@ const router = createRouter({
       component: () => import('@/views/CompressView.vue'),
       meta: { title: 'Compress PDF' },
     },
+    {
+      path: '/pdf-to-image',
+      name: 'pdf-to-image',
+      component: () => import('@/views/PdfToImageView.vue'),
+      meta: { title: 'PDF to Image' },
+    },
+    {
+      path: '/page-numbers',
+      name: 'page-numbers',
+      component: () => import('@/views/PageNumbersView.vue'),
+      meta: { title: 'Page Numbers' },
+    },
+    {
+      path: '/extract-text',
+      name: 'extract-text',
+      component: () => import('@/views/ExtractTextView.vue'),
+      meta: { title: 'Extract Text' },
+    },
+    {
+      path: '/metadata',
+      name: 'metadata',
+      component: () => import('@/views/MetadataView.vue'),
+      meta: { title: 'Edit Metadata' },
+    },
     { path: '/:pathMatch(.*)*', redirect: '/split' },
   ],
 })

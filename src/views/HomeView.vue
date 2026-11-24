@@ -5,9 +5,13 @@ const tools = [
   { name: 'Split PDF', href: '/split' },
   { name: 'Merge PDF', href: '/merge' },
   { name: 'Organize PDF', href: '/organize' },
-  { name: 'Images to PDF', href: '/images-to-pdf' },
-  { name: 'Watermark', href: '/watermark' },
   { name: 'Compress PDF', href: '/compress' },
+  { name: 'Watermark', href: '/watermark' },
+  { name: 'Page Numbers', href: '/page-numbers' },
+  { name: 'Images to PDF', href: '/images-to-pdf' },
+  { name: 'PDF to Image', href: '/pdf-to-image' },
+  { name: 'Extract Text', href: '/extract-text' },
+  { name: 'Edit Metadata', href: '/metadata' },
 ]
 </script>
 
@@ -23,7 +27,7 @@ const tools = [
     </section>
 
     <section class="mb-20 border-t border-ink">
-      <ol class="grid gap-px border-b border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+      <ol class="grid gap-px border-b border-line bg-line sm:grid-cols-2 lg:grid-cols-5">
         <li v-for="(tool, index) in tools" :key="tool.href" class="bg-paper">
           <RouterLink
             :to="tool.href"

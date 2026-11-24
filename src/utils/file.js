@@ -32,3 +32,24 @@ export function readFileAsArrayBuffer(file) {
     reader.readAsArrayBuffer(file)
   })
 }
+
+export function isPdfFile(file) {
+  return file?.type === 'application/pdf' || /\.pdf$/i.test(file?.name || '')
+}
+
+export function validatePdfFile(file) {
+  if (!isPdfFile(file)) return 'File yang dipilih bukan PDF.'
+  if (file.size > MAX_FILE_SIZE) return `${file.name} melebihi batas ukuran maksimal 20 MB.`
+  return ''
+}
+
+export function getPdfErrorMessage(caught) {
+  const message = caught?.message || ''
+  if (/password|encrypted/i.test(message)) return 'PDF ini diproteksi password dan tidak dapat diproses.'
+  if (/invalid|corrupt|format|xref/i.test(message)) return 'File PDF corrupt atau formatnya tidak valid.'
+  return message || 'File tidak dapat diproses. Pastikan format file benar.'
+}
+
+export function baseFileName(file) {
+  return (file?.name || 'document').replace(/\.pdf$/i, '')
+}

@@ -8,9 +8,13 @@ const navLinks = [
   { name: 'Split', path: '/split' },
   { name: 'Merge', path: '/merge' },
   { name: 'Organize', path: '/organize' },
-  { name: 'Images', path: '/images-to-pdf' },
-  { name: 'Watermark', path: '/watermark' },
   { name: 'Compress', path: '/compress' },
+  { name: 'Watermark', path: '/watermark' },
+  { name: 'Numbers', path: '/page-numbers' },
+  { name: 'Images', path: '/images-to-pdf' },
+  { name: 'To Image', path: '/pdf-to-image' },
+  { name: 'Text', path: '/extract-text' },
+  { name: 'Metadata', path: '/metadata' },
 ]
 </script>
 
@@ -26,7 +30,7 @@ const navLinks = [
           pdflab<span class="text-accent">.</span>
         </RouterLink>
 
-        <nav class="hidden items-center gap-6 text-sm text-muted md:flex">
+        <nav class="hidden items-center gap-5 text-sm text-muted lg:flex">
           <RouterLink
             v-for="link in navLinks"
             :key="link.path"
@@ -38,7 +42,7 @@ const navLinks = [
           </RouterLink>
         </nav>
 
-        <div class="flex md:hidden">
+        <div class="flex lg:hidden">
           <button
             @click="isMenuOpen = !isMenuOpen"
             type="button"
@@ -62,7 +66,7 @@ const navLinks = [
       leave-from-class="opacity-100"
       leave-to-class="opacity-0"
     >
-      <div v-show="isMenuOpen" id="mobile-menu" class="border-t border-line bg-paper md:hidden">
+      <div v-show="isMenuOpen" id="mobile-menu" class="border-t border-line bg-paper lg:hidden">
         <div class="divide-y divide-line px-4">
           <RouterLink
             v-for="link in navLinks"

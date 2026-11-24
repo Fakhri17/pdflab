@@ -1,0 +1,161 @@
+<script setup>
+import { onUnmounted } from 'vue'
+import { AlertCircle, Download, RotateCcw } from '@lucide/vue'
+import UploadZone from '@/components/shared/UploadZone.vue'
+import Loader from '@/components/shared/Loader.vue'
+import ProgressBar from '@/components/shared/ProgressBar.vue'
+import { usePdfToImageStore } from '@/stores/usePdfToImageStore'
+
+const store = usePdfToImageStore()
+const formats = [
+  { value: 'jpg', label: 'JPG' },
+  { value: 'png', label: 'PNG' },
+]
+const qualities = [
+  { value: 72, label: 'Rendah', hint: '72 dpi' },
+  { value: 150, label: 'Sedang', hint: '150 dpi' },
+  { value: 300, label: 'Tinggi', hint: '300 dpi' },
+]
+
+onUnmounted(store.reset)
+</script>
+
+<template>
+  <main :class="store.hasFile ? 'pb-10' : 'mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8'">
+    <template v-if="!store.hasFile">
+      <section class="mx-auto max-w-3xl">
+        <h1 class="font-display text-5xl leading-none tracking-tight sm:text-6xl">
+          PDF to Image<span class="text-accent">.</span>
+        </h1>
+        <p class="mt-4 text-base leading-7 text-muted">
+          Simpan tiap halaman PDF jadi gambar JPG atau PNG.
+        </p>
+        <div class="mt-10"><UploadZone :multiple="false" @files="store.addFile" /></div>
+        <div
+          v-if="store.error"
+          class="mt-4 flex items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-sm text-accent"
+          role="alert"
+        >
+          <AlertCircle :size="19" class="mt-0.5 shrink-0" />
+          <p>{{ store.error }}</p>
+        </div>
+      </section>
+    </template>
+
+    <template v-else>
+      <div class="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:px-8">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h1 class="font-display text-4xl leading-none">PDF to Image</h1>
+            <p class="mt-2 truncate font-mono text-xs text-muted">
+              {{ store.file.name }}<template v-if="store.pageCount">
+                · {{ store.pageCount }} halaman</template
+              >
+            </p>
+          </div>
+          <button
+            class="inline-flex items-center gap-2 rounded-md border border-line bg-sheet px-3 py-2 text-sm font-medium text-ink/80 transition-colors hover:border-ink"
+            :disabled="store.isProcessing"
+            @click="store.reset"
+          >
+            <RotateCcw :size="16" /> Ganti PDF
+          </button>
+        </div>
+
+        <div v-if="store.isLoading" class="rounded-md border border-line bg-sheet p-10">
+          <Loader label="Membaca PDF..." />
+        </div>
+        <div v-else class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <section
+            class="flex min-h-[420px] flex-col items-center justify-center gap-3 rounded-md border border-line bg-line/25 p-6"
+          >
+            <img
+              v-if="store.preview"
+              :src="store.preview"
+              alt="Preview halaman pertama"
+              class="max-h-[560px] max-w-full border border-line bg-white object-contain"
+            />
+            <p class="font-mono text-xs text-muted">Halaman 1</p>
+          </section>
+
+          <section class="space-y-6 rounded-md border border-line bg-sheet p-5 sm:p-6">
+            <fieldset>
+              <legend class="mb-2 text-sm font-medium text-ink/80">Format</legend>
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  v-for="format in formats"
+                  :key="format.value"
+                  class="rounded-md border px-3 py-2.5 text-sm font-medium transition-colors"
+                  :class="
+                    store.options.format === format.value
+                      ? 'border-ink bg-ink text-paper'
+                      : 'border-line text-ink/75 hover:border-ink'
+                  "
+                  @click="store.options.format = format.value"
+                >
+                  {{ format.label }}
+                </button>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend class="mb-2 text-sm font-medium text-ink/80">Kualitas</legend>
+              <div class="grid grid-cols-3 gap-2">
+                <button
+                  v-for="quality in qualities"
+                  :key="quality.value"
+                  class="rounded-md border px-3 py-2 text-sm font-medium transition-colors"
+                  :class="
+                    store.options.dpi === quality.value
+                      ? 'border-ink bg-ink text-paper'
+                      : 'border-line text-ink/75 hover:border-ink'
+                  "
+                  @click="store.options.dpi = quality.value"
+                >
+                  {{ quality.label }}
+                  <span class="block font-mono text-[11px] opacity-60">{{ quality.hint }}</span>
+                </button>
+              </div>
+            </fieldset>
+
+            <label class="block text-sm font-medium text-ink/80">
+              Halaman <span class="font-normal text-muted">(kosong = semua)</span>
+              <input
+                v-model="store.options.pages"
+                type="text"
+                placeholder="Contoh: 1-3, 5"
+                class="mt-1.5 w-full rounded-md border border-line bg-sheet px-3 py-2.5 text-sm outline-none focus:border-ink"
+              />
+            </label>
+
+            <ProgressBar
+              v-if="store.isProcessing"
+              :value="store.progress"
+              label="Membuat gambar..."
+            />
+            <div
+              v-if="store.error"
+              class="flex items-start gap-2 rounded-md border border-accent/30 bg-accent/5 p-3 text-sm text-accent"
+              role="alert"
+            >
+              <AlertCircle :size="17" class="mt-0.5 shrink-0" />{{ store.error }}
+            </div>
+
+            <button
+              :disabled="!store.canProcess"
+              class="inline-flex w-full items-center justify-center gap-2 rounded-md bg-ink px-4 py-3 text-sm font-semibold text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+              @click="store.process"
+            >
+              <Download :size="18" />
+              <template v-if="store.isProcessing">Memproses...</template>
+              <template v-else-if="store.selectedPages.length > 1">
+                Download {{ store.selectedPages.length }} gambar (ZIP)
+              </template>
+              <template v-else>Download gambar</template>
+            </button>
+          </section>
+        </div>
+      </div>
+    </template>
+  </main>
+</template>

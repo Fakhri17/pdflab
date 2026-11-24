@@ -1,0 +1,108 @@
+<script setup>
+import { onUnmounted } from 'vue'
+import { AlertCircle, Check, Copy, Download, RotateCcw } from '@lucide/vue'
+import UploadZone from '@/components/shared/UploadZone.vue'
+import ProgressBar from '@/components/shared/ProgressBar.vue'
+import { useExtractTextStore } from '@/stores/useExtractTextStore'
+
+const store = useExtractTextStore()
+
+onUnmounted(store.reset)
+</script>
+
+<template>
+  <main :class="store.hasFile ? 'pb-10' : 'mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8'">
+    <template v-if="!store.hasFile">
+      <section class="mx-auto max-w-3xl">
+        <h1 class="font-display text-5xl leading-none tracking-tight sm:text-6xl">
+          Extract Text<span class="text-accent">.</span>
+        </h1>
+        <p class="mt-4 text-base leading-7 text-muted">
+          Ambil semua tulisan di PDF, lalu salin atau simpan jadi file .txt.
+        </p>
+        <div class="mt-10"><UploadZone :multiple="false" @files="store.addFile" /></div>
+        <div
+          v-if="store.error"
+          class="mt-4 flex items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-sm text-accent"
+          role="alert"
+        >
+          <AlertCircle :size="19" class="mt-0.5 shrink-0" />
+          <p>{{ store.error }}</p>
+        </div>
+      </section>
+    </template>
+
+    <template v-else>
+      <div class="mx-auto max-w-5xl px-4 pt-8 sm:px-6 lg:px-8">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h1 class="font-display text-4xl leading-none">Extract Text</h1>
+            <p class="mt-2 truncate font-mono text-xs text-muted">{{ store.file.name }}</p>
+          </div>
+          <button
+            class="inline-flex items-center gap-2 rounded-md border border-line bg-sheet px-3 py-2 text-sm font-medium text-ink/80 transition-colors hover:border-ink"
+            :disabled="store.isProcessing"
+            @click="store.reset"
+          >
+            <RotateCcw :size="16" /> Ganti PDF
+          </button>
+        </div>
+
+        <div v-if="store.isProcessing" class="rounded-md border border-line bg-sheet p-8">
+          <ProgressBar :value="store.progress" label="Mengambil teks..." />
+        </div>
+
+        <div
+          v-else-if="!store.hasText"
+          class="rounded-md border border-line bg-sheet p-8 text-sm leading-6 text-ink/80"
+        >
+          PDF ini tidak punya teks yang bisa diambil. Biasanya karena isinya hasil scan atau foto.
+        </div>
+
+        <template v-else>
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-4">
+              <label class="flex cursor-pointer items-center gap-2 text-sm text-ink/80">
+                <input v-model="store.showPageBreaks" type="checkbox" class="size-4 accent-ink" />
+                Pemisah halaman
+              </label>
+              <span class="font-mono text-xs text-muted">
+                {{ store.wordCount }} kata · {{ store.pages.length }} halaman
+              </span>
+            </div>
+            <div class="flex gap-2">
+              <button
+                class="inline-flex items-center gap-2 rounded-md border border-line bg-sheet px-3 py-2 text-sm font-medium text-ink/80 transition-colors hover:border-ink"
+                @click="store.copy"
+              >
+                <Check v-if="store.copied" :size="16" class="text-emerald-700" />
+                <Copy v-else :size="16" />
+                {{ store.copied ? 'Tersalin' : 'Salin' }}
+              </button>
+              <button
+                class="inline-flex items-center gap-2 rounded-md bg-ink px-4 py-2 text-sm font-semibold text-paper transition-colors hover:bg-accent"
+                @click="store.download"
+              >
+                <Download :size="16" /> Download .txt
+              </button>
+            </div>
+          </div>
+          <textarea
+            :value="store.text"
+            readonly
+            aria-label="Teks hasil ekstraksi"
+            class="h-[65vh] w-full resize-y rounded-md border border-line bg-sheet p-4 font-mono text-sm leading-6 text-ink outline-none focus:border-ink"
+          />
+        </template>
+
+        <div
+          v-if="store.error"
+          class="mt-4 flex items-start gap-2 rounded-md border border-accent/30 bg-accent/5 p-3 text-sm text-accent"
+          role="alert"
+        >
+          <AlertCircle :size="17" class="mt-0.5 shrink-0" />{{ store.error }}
+        </div>
+      </div>
+    </template>
+  </main>
+</template>
