@@ -109,7 +109,14 @@ export function usePdfRender() {
     canvas.width = 0
     canvas.height = 0
     page.cleanup()
-    return { image, pageCount: pdf.numPages, width: viewport.width, height: viewport.height }
+    return {
+      image,
+      pageCount: pdf.numPages,
+      width: viewport.width,
+      height: viewport.height,
+      baseWidth: baseViewport.width,
+      baseHeight: baseViewport.height,
+    }
   }
 
   return { renderPdf, renderPage }

@@ -1,0 +1,207 @@
+import { computed, ref } from 'vue'
+import { defineStore } from 'pinia'
+import { saveAs } from 'file-saver'
+import { usePdfRender } from '@/composables/usePdfRender'
+import { usePdfSign } from '@/composables/usePdfSign'
+import { baseFileName, getPdfErrorMessage, validatePdfFile } from '@/utils/file'
+import { createId } from '@/utils/format'
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
+const MIN_WIDTH = 0.04
+
+export const useSignStore = defineStore('sign', () => {
+  const file = ref(null)
+  const pageCount = ref(0)
+  const currentPage = ref(1)
+  const pageImage = ref('')
+  const pageSize = ref({ width: 1, height: 1 })
+  const lastSignature = ref(null)
+  const placements = ref([])
+  const selectedId = ref(null)
+  const isLoading = ref(false)
+  const isRendering = ref(false)
+  const isProcessing = ref(false)
+  const error = ref('')
+  const { renderPage } = usePdfRender()
+  const { signPdf } = usePdfSign()
+  const imageUrls = new Set()
+  let renderRequest = 0
+
+  const hasFile = computed(() => Boolean(file.value))
+  const pagePlacements = computed(() =>
+    placements.value.filter((placement) => placement.page === currentPage.value),
+  )
+  const selected = computed(() => placements.value.find((item) => item.id === selectedId.value))
+  const canProcess = computed(
+    () => hasFile.value && placements.value.length > 0 && !isProcessing.value,
+  )
+
+  function revoke(url) {
+    if (url?.startsWith('blob:')) URL.revokeObjectURL(url)
+  }
+
+  async function showPage(pageNumber) {
+    const request = ++renderRequest
+    isRendering.value = true
+    try {
+      const result = await renderPage(file.value, pageNumber, 900)
+      if (request !== renderRequest) {
+        revoke(result.image)
+        return
+      }
+      revoke(pageImage.value)
+      pageImage.value = result.image
+      pageSize.value = { width: result.width, height: result.height }
+      pageCount.value = result.pageCount
+      currentPage.value = pageNumber
+    } finally {
+      if (request === renderRequest) isRendering.value = false
+    }
+  }
+
+  async function addFile(fileList) {
+    const candidate = [...(fileList || [])][0]
+    if (!candidate) return
+    const invalid = validatePdfFile(candidate)
+    if (invalid) {
+      error.value = invalid
+      return
+    }
+    reset()
+    file.value = candidate
+    isLoading.value = true
+    try {
+      await showPage(1)
+    } catch (caught) {
+      reset()
+      error.value = getPdfErrorMessage(caught)
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  async function goToPage(pageNumber) {
+    const target = clamp(pageNumber, 1, pageCount.value)
+    if (target === currentPage.value || isRendering.value) return
+    selectedId.value = null
+    try {
+      await showPage(target)
+    } catch (caught) {
+      error.value = getPdfErrorMessage(caught)
+    }
+  }
+
+  function createImage({ blob, type, width, height }) {
+    const url = URL.createObjectURL(blob)
+    imageUrls.add(url)
+    return { blob, type, width, height, url }
+  }
+
+  function heightFraction(placement, width) {
+    const { width: pageWidth, height: pageHeight } = pageSize.value
+    return (width * placement.image.height * pageWidth) / (placement.image.width * pageHeight)
+  }
+
+  function updatePlacement(id, patch) {
+    const placement = placements.value.find((item) => item.id === id)
+    if (!placement) return
+    if ('width' in patch) {
+      const maxWidth = Math.min(1 - placement.x, (1 - placement.y) / heightFraction(placement, 1))
+      placement.width = clamp(patch.width, MIN_WIDTH, Math.max(MIN_WIDTH, maxWidth))
+    }
+    placement.x = clamp(patch.x ?? placement.x, 0, Math.max(0, 1 - placement.width))
+    placement.y = clamp(
+      patch.y ?? placement.y,
+      0,
+      Math.max(0, 1 - heightFraction(placement, placement.width)),
+    )
+  }
+
+  function place(image, rect) {
+    const placement = {
+      id: createId(),
+      page: currentPage.value,
+      image,
+      x: rect?.x ?? 0.35,
+      y: rect?.y ?? 0.4,
+      width: rect?.width ?? 0.3,
+    }
+    placements.value.push(placement)
+    if (!rect) updatePlacement(placement.id, { width: placement.width })
+    selectedId.value = placement.id
+    lastSignature.value = image
+    error.value = ''
+  }
+
+  function addSignature(source, rect) {
+    place(createImage(source), rect)
+  }
+
+  function placeLastSignature() {
+    if (lastSignature.value) place(lastSignature.value)
+  }
+
+  function removePlacement(id) {
+    placements.value = placements.value.filter((item) => item.id !== id)
+    if (selectedId.value === id) selectedId.value = null
+  }
+
+  async function process() {
+    if (!canProcess.value) return
+    error.value = ''
+    isProcessing.value = true
+    try {
+      const blob = await signPdf(file.value, placements.value)
+      saveAs(blob, `${baseFileName(file.value)}-signed.pdf`)
+    } catch (caught) {
+      error.value = getPdfErrorMessage(caught)
+    } finally {
+      isProcessing.value = false
+    }
+  }
+
+  function reset() {
+    renderRequest += 1
+    revoke(pageImage.value)
+    imageUrls.forEach(revoke)
+    imageUrls.clear()
+    file.value = null
+    pageCount.value = 0
+    currentPage.value = 1
+    pageImage.value = ''
+    pageSize.value = { width: 1, height: 1 }
+    lastSignature.value = null
+    placements.value = []
+    selectedId.value = null
+    isLoading.value = false
+    isRendering.value = false
+    isProcessing.value = false
+    error.value = ''
+  }
+
+  return {
+    file,
+    pageCount,
+    currentPage,
+    pageImage,
+    lastSignature,
+    placements,
+    pagePlacements,
+    selectedId,
+    selected,
+    isLoading,
+    isRendering,
+    isProcessing,
+    error,
+    hasFile,
+    canProcess,
+    addFile,
+    goToPage,
+    addSignature,
+    placeLastSignature,
+    updatePlacement,
+    removePlacement,
+    process,
+    reset,
+  }
+})

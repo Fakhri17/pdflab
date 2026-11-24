@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib'
 import { readFileAsArrayBuffer } from '@/utils/file'
+import { getPageView, toUserSpace } from '@/utils/pageGeometry'
 import { selectedPageList } from '@/utils/pageRange'
 
 export const NUMBER_FORMATS = {
@@ -17,37 +18,24 @@ function formatLabel(format, number, total) {
     .replace('{total}', total)
 }
 
-// Position is computed in the page's displayed orientation, then mapped back into
-// the unrotated PDF coordinate space so numbers stay upright on rotated pages.
 function drawLabel(page, text, font, size, position) {
-  const box = page.getCropBox()
-  const rotation = (((page.getRotation().angle || 0) % 360) + 360) % 360
-  const sideways = rotation === 90 || rotation === 270
-  const viewWidth = sideways ? box.height : box.width
-  const viewHeight = sideways ? box.width : box.height
+  const view = getPageView(page)
   const textWidth = font.widthOfTextAtSize(text, size)
-
   const vx = position.endsWith('left')
     ? MARGIN
     : position.endsWith('right')
-      ? viewWidth - MARGIN - textWidth
-      : (viewWidth - textWidth) / 2
-  const vy = position.startsWith('top') ? viewHeight - MARGIN - size : MARGIN
-
-  const mapped = {
-    0: { x: vx, y: vy },
-    90: { x: box.width - vy, y: vx },
-    180: { x: box.width - vx, y: box.height - vy },
-    270: { x: vy, y: box.height - vx },
-  }[rotation] || { x: vx, y: vy }
+      ? view.width - MARGIN - textWidth
+      : (view.width - textWidth) / 2
+  const vy = position.startsWith('top') ? view.height - MARGIN - size : MARGIN
+  const { x, y } = toUserSpace(view, vx, vy)
 
   page.drawText(text, {
-    x: box.x + mapped.x,
-    y: box.y + mapped.y,
+    x,
+    y,
     size,
     font,
     color: rgb(0.1, 0.1, 0.1),
-    rotate: degrees(rotation),
+    rotate: degrees(view.rotation),
   })
 }
 

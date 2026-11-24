@@ -70,6 +70,30 @@ const router = createRouter({
       component: () => import('@/views/MetadataView.vue'),
       meta: { title: 'Edit Metadata' },
     },
+    {
+      path: '/sign',
+      name: 'sign',
+      component: () => import('@/views/SignView.vue'),
+      meta: { title: 'Sign PDF' },
+    },
+    {
+      path: '/crop',
+      name: 'crop',
+      component: () => import('@/views/CropView.vue'),
+      meta: { title: 'Crop PDF' },
+    },
+    {
+      path: '/resize',
+      name: 'resize',
+      component: () => import('@/views/ResizeView.vue'),
+      meta: { title: 'Resize PDF' },
+    },
+    {
+      path: '/forms',
+      name: 'forms',
+      component: () => import('@/views/FormView.vue'),
+      meta: { title: 'Fill Form' },
+    },
     { path: '/:pathMatch(.*)*', redirect: '/split' },
   ],
 })
