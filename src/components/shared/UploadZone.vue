@@ -1,13 +1,13 @@
 <script setup>
 import { ref } from 'vue'
-import { FileUp, UploadCloud } from '@lucide/vue'
+import { FileUp } from '@lucide/vue'
 
 const props = defineProps({
   multiple: { type: Boolean, default: true },
   accept: { type: String, default: 'application/pdf,.pdf' },
-  dropLabel: { type: String, default: 'Tarik dan lepas file PDF di sini' },
+  dropLabel: { type: String, default: 'Taruh file PDF di sini' },
   uploadLabel: { type: String, default: 'Pilih file PDF' },
-  hint: { type: String, default: 'Maksimal 20 MB per file · 100% client-side · File tidak pernah meninggalkan perangkat Anda' },
+  hint: { type: String, default: 'Maksimal 20 MB per file' },
 })
 
 const emit = defineEmits(['files'])
@@ -40,8 +40,8 @@ function onDrop(event) {
 
 <template>
   <div
-    class="group relative cursor-pointer overflow-hidden rounded-3xl border-2 border-dashed border-slate-300 bg-white p-8 text-center transition hover:border-indigo-400 hover:bg-indigo-50/30 sm:p-12"
-    :class="{ 'border-indigo-500 bg-indigo-50': isDragging }"
+    class="group relative cursor-pointer overflow-hidden rounded-md border border-dashed bg-sheet px-6 py-12 text-center transition-colors sm:py-16"
+    :class="isDragging ? 'border-accent bg-accent/5' : 'border-muted/50 hover:border-ink'"
     @click="input?.click()"
     @dragenter.prevent="onDragEnter"
     @dragover.prevent
@@ -56,21 +56,16 @@ function onDrop(event) {
       class="hidden"
       @change="emitFiles($event.target.files)"
     />
-    <div
-      class="mx-auto mb-5 grid size-16 place-items-center rounded-2xl bg-indigo-50 text-indigo-600 transition group-hover:scale-105"
-    >
-      <UploadCloud :size="30" stroke-width="1.7" />
-    </div>
-    <h2 class="text-lg font-semibold text-slate-900">{{ props.dropLabel }}</h2>
-    <p class="mt-2 text-sm text-slate-500">
-      atau klik untuk memilih {{ props.multiple ? 'beberapa file sekaligus' : 'satu file' }}
+    <h2 class="font-display text-3xl leading-tight text-ink">{{ props.dropLabel }}</h2>
+    <p class="mt-1 text-sm text-muted">
+      atau klik untuk pilih {{ props.multiple ? 'satu atau beberapa file' : 'file' }}
     </p>
     <span
-      class="mt-6 inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white"
+      class="mt-6 inline-flex items-center gap-2 rounded-md bg-ink px-4 py-2.5 text-sm font-medium text-paper transition-colors group-hover:bg-accent"
     >
       <FileUp :size="17" /> {{ props.uploadLabel }}
     </span>
-    <p class="mt-5 text-xs text-slate-400">
+    <p class="mt-5 font-mono text-xs text-muted">
       {{ props.hint }}
     </p>
   </div>

@@ -7,13 +7,13 @@ defineProps({
 
 <template>
   <div class="space-y-2">
-    <div class="flex justify-between text-xs font-medium text-slate-500">
+    <div class="flex justify-between font-mono text-xs text-muted">
       <span>{{ label }}</span
       ><span>{{ Math.round(value) }}%</span>
     </div>
-    <div class="h-2 overflow-hidden rounded-full bg-slate-100">
+    <div class="h-1 overflow-hidden bg-line">
       <div
-        class="h-full rounded-full bg-indigo-600 transition-all duration-300"
+        class="h-full bg-ink transition-all duration-300"
         :style="{ width: `${value}%` }"
       />
     </div>

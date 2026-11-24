@@ -48,7 +48,7 @@ const badgeClasses = [
           :class="props.vertical ? 'group w-44 shrink-0 sm:w-52' : 'group w-36 shrink-0 sm:w-40'"
         >
           <div
-            class="page-drag-handle relative cursor-grab overflow-hidden rounded-sm border border-slate-200 bg-white p-1.5 shadow-md shadow-slate-300/40 active:cursor-grabbing"
+            class="page-drag-handle relative cursor-grab overflow-hidden rounded-sm border border-line bg-sheet p-1.5 active:cursor-grabbing"
             :title="`Seret halaman ${page.number} dari ${page.fileName} untuk mengubah urutan`"
           >
             <img
@@ -60,34 +60,34 @@ const badgeClasses = [
               draggable="false"
             />
             <div
-              class="absolute right-1.5 top-1.5 z-20 flex translate-y-1 items-center gap-0.5 rounded-md border border-slate-200 bg-white/95 p-0.5 text-slate-600 opacity-0 shadow-lg transition-all group-hover:translate-y-0 group-hover:opacity-100"
+              class="absolute right-1.5 top-1.5 z-20 flex translate-y-1 items-center gap-0.5 rounded-md border border-line bg-sheet/95 p-0.5 text-ink/75 opacity-0 transition-all group-hover:translate-y-0 group-hover:opacity-100"
               @mousedown.stop
               @pointerdown.stop
               @click.stop
             >
               <button
-                class="grid size-7 place-items-center rounded hover:bg-indigo-50 hover:text-indigo-600"
+                class="grid size-7 place-items-center rounded hover:bg-line/50 hover:text-ink"
                 title="Lihat preview lebih jelas"
                 @click="emit('page-preview', page)"
               >
                 <Search :size="15" />
               </button>
               <button
-                class="grid size-7 place-items-center rounded hover:bg-indigo-50 hover:text-indigo-600"
+                class="grid size-7 place-items-center rounded hover:bg-line/50 hover:text-ink"
                 title="Putar 90°"
                 @click="emit('page-action', 'rotate', page)"
               >
                 <RotateCw :size="15" />
               </button>
               <button
-                class="grid size-7 place-items-center rounded hover:bg-indigo-50 hover:text-indigo-600"
+                class="grid size-7 place-items-center rounded hover:bg-line/50 hover:text-ink"
                 title="Duplikat halaman"
                 @click="emit('page-action', 'duplicate', page)"
               >
                 <Copy :size="15" />
               </button>
               <button
-                class="grid size-7 place-items-center rounded text-red-500 hover:bg-red-50"
+                class="grid size-7 place-items-center rounded text-accent hover:bg-accent/10"
                 title="Hapus halaman"
                 @click="emit('page-action', 'remove', page)"
               >
@@ -96,7 +96,7 @@ const badgeClasses = [
             </div>
 
             <span
-              class="pointer-events-none absolute inset-x-2 bottom-2 rounded-md bg-slate-900/80 px-2 py-1 text-center text-[11px] font-medium text-white opacity-0 transition group-hover:opacity-100"
+              class="pointer-events-none absolute inset-x-2 bottom-2 rounded-md bg-ink/80 px-2 py-1 text-center text-[11px] font-medium text-paper opacity-0 transition group-hover:opacity-100"
             >
               Seret untuk pindah
             </span>
@@ -109,7 +109,7 @@ const badgeClasses = [
             >
               {{ page.fileName }}
             </span>
-            <span class="mt-1 block text-xs text-slate-500">{{ index + 1 }}</span>
+            <span class="mt-1 block text-xs text-muted">{{ index + 1 }}</span>
           </figcaption>
         </figure>
 
@@ -133,16 +133,16 @@ const badgeClasses = [
                 ? 'absolute inset-x-0 top-1/2 border-t transition'
                 : 'absolute inset-y-0 left-1/2 border-l transition',
               props.splitPoints.includes(index + 1)
-                ? 'border-solid border-indigo-600'
-                : 'border-dashed border-slate-300 group-hover:border-indigo-300',
+                ? 'border-solid border-ink'
+                : 'border-dashed border-muted/40 group-hover:border-muted/40',
             ]"
           />
           <span
             class="relative grid size-7 place-items-center rounded-full transition"
             :class="
               props.splitPoints.includes(index + 1)
-                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-200'
-                : 'border border-slate-300 bg-white text-slate-600 shadow-sm group-hover:border-indigo-400 group-hover:text-indigo-600'
+                ? 'bg-ink text-paper  '
+                : 'border border-muted/40 bg-sheet text-ink/75 group-hover:border-ink group-hover:text-ink'
             "
           >
             <Scissors :size="15" :stroke-width="2.2" />
@@ -152,8 +152,8 @@ const badgeClasses = [
           v-else-if="index < props.pages.length - 1"
           :class="
             props.vertical
-              ? 'mx-0 my-2 h-8 w-52 shrink-0 border-t border-dashed border-indigo-200'
-              : 'mx-5 mt-0 h-64 shrink-0 border-l border-dashed border-indigo-200'
+              ? 'mx-0 my-2 h-8 w-52 shrink-0 border-t border-dashed border-line'
+              : 'mx-5 mt-0 h-64 shrink-0 border-l border-dashed border-line'
           "
           aria-hidden="true"
         />

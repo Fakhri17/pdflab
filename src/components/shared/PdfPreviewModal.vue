@@ -87,13 +87,13 @@ onUnmounted(() => {
 <template>
   <div
     v-if="open"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 px-4 py-8"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 px-4 py-8"
     role="dialog"
     aria-modal="true"
     @click="close"
   >
     <button
-      class="absolute right-5 top-5 text-white transition hover:scale-110 hover:text-slate-200"
+      class="absolute right-5 top-5 text-paper transition hover:text-paper/70"
       title="Tutup"
       aria-label="Tutup preview"
       @click="close"
@@ -112,9 +112,9 @@ onUnmounted(() => {
           :style="{ transform: `rotate(${rotation}deg)` }"
         />
       </div>
-      <div class="mx-auto flex items-center gap-2 text-white">
+      <div class="mx-auto flex items-center gap-2 text-paper">
         <button
-          class="rounded-lg p-2 transition hover:bg-white/15 disabled:opacity-30"
+          class="rounded-md p-2 transition hover:bg-paper/15 disabled:opacity-30"
           :disabled="currentPage <= 1 || loading"
           title="Halaman sebelumnya"
           @click="changePage(-1)"
@@ -125,7 +125,7 @@ onUnmounted(() => {
           >{{ currentPage }} / {{ pageCount || '—' }}</span
         >
         <button
-          class="rounded-lg p-2 transition hover:bg-white/15 disabled:opacity-30"
+          class="rounded-md p-2 transition hover:bg-paper/15 disabled:opacity-30"
           :disabled="!pageCount || currentPage >= pageCount || loading"
           title="Halaman berikutnya"
           @click="changePage(1)"
@@ -134,7 +134,7 @@ onUnmounted(() => {
         </button>
         <button
           v-if="canRotate"
-          class="rounded-lg p-2 transition hover:bg-white/15"
+          class="rounded-md p-2 transition hover:bg-paper/15"
           title="Putar 90 derajat"
           @click="rotate"
         >
@@ -142,7 +142,7 @@ onUnmounted(() => {
         </button>
         <button
           v-if="canDelete"
-          class="rounded-lg p-2 text-red-200 transition hover:bg-red-400/20 hover:text-red-100"
+          class="rounded-md p-2 text-red-200 transition hover:bg-red-400/20 hover:text-red-100"
           :title="deleteLabel"
           @click="remove"
         >
