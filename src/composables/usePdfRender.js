@@ -9,7 +9,7 @@ function canvasToBlobUrl(canvas) {
     canvas.toBlob(
       (blob) => {
         if (!blob) {
-          reject(new Error('Preview halaman gagal dibuat.'))
+          reject(new Error('Failed to render the page preview.'))
           return
         }
         resolve(URL.createObjectURL(blob))
@@ -29,7 +29,7 @@ export function usePdfRender() {
     pageLimit = Infinity,
     previewWidth = 180,
   ) {
-    if (!file || file.size === 0) throw new Error('File PDF kosong atau tidak dapat dibaca.')
+    if (!file || file.size === 0) throw new Error('The PDF file is empty or cannot be read.')
 
     onPhase?.('reading')
     const data = new Uint8Array(await readFileAsArrayBuffer(file))
@@ -54,7 +54,7 @@ export function usePdfRender() {
         const viewport = page.getViewport({ scale })
         const canvas = document.createElement('canvas')
         const context = canvas.getContext('2d')
-        if (!context) throw new Error('Browser tidak mendukung rendering canvas.')
+        if (!context) throw new Error('Your browser does not support canvas rendering.')
         const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5)
 
         canvas.width = Math.ceil(viewport.width * pixelRatio)
@@ -89,7 +89,7 @@ export function usePdfRender() {
   }
 
   async function renderPage(file, pageNumber, previewWidth = 900) {
-    if (!file || file.size === 0) throw new Error('File PDF kosong atau tidak dapat dibaca.')
+    if (!file || file.size === 0) throw new Error('The PDF file is empty or cannot be read.')
     const data = new Uint8Array(await readFileAsArrayBuffer(file))
     const pdf = await pdfjsLib.getDocument({ data }).promise
     const safePageNumber = Math.min(pdf.numPages, Math.max(1, pageNumber))
@@ -99,7 +99,7 @@ export function usePdfRender() {
     const viewport = page.getViewport({ scale })
     const canvas = document.createElement('canvas')
     const context = canvas.getContext('2d')
-    if (!context) throw new Error('Browser tidak mendukung rendering canvas.')
+    if (!context) throw new Error('Your browser does not support canvas rendering.')
     const pixelRatio = Math.min(window.devicePixelRatio || 1, 2)
     canvas.width = Math.ceil(viewport.width * pixelRatio)
     canvas.height = Math.ceil(viewport.height * pixelRatio)

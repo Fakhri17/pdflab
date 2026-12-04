@@ -55,10 +55,10 @@ export const useWatermarkStore = defineStore('watermark', () => {
 
   function pdfError(caught) {
     if (/password|encrypted/i.test(caught?.message || ''))
-      return 'PDF ini diproteksi password dan tidak dapat diproses.'
+      return 'This PDF is password-protected and cannot be processed.'
     if (/invalid|corrupt|format|xref/i.test(caught?.message || ''))
-      return 'File PDF corrupt atau formatnya tidak valid.'
-    return caught?.message || 'File tidak dapat diproses. Pastikan format file benar.'
+      return 'The PDF file is corrupt or its format is not valid.'
+    return caught?.message || 'Could not process the file. Make sure the file format is correct.'
   }
 
   async function addFile(fileList) {
@@ -66,18 +66,18 @@ export const useWatermarkStore = defineStore('watermark', () => {
     if (!candidate) return
     error.value = ''
     if (!candidate.name.toLowerCase().endsWith('.pdf')) {
-      error.value = 'File yang dipilih bukan PDF.'
+      error.value = 'The selected file is not a PDF.'
       return
     }
     if (candidate.size > MAX_FILE_SIZE) {
-      error.value = 'Ukuran PDF melebihi batas maksimal 20 MB.'
+      error.value = 'The PDF exceeds the 20 MB size limit.'
       return
     }
     reset()
     file.value = candidate
     isLoading.value = true
     warning.value =
-      candidate.size > LARGE_FILE_SIZE ? 'File besar mungkin membutuhkan waktu lebih lama.' : ''
+      candidate.size > LARGE_FILE_SIZE ? 'Large files may take longer.' : ''
     try {
       const result = await renderPdf(candidate, undefined, undefined, undefined, 1, 720)
       basePreview.value = result.pages[0]?.image || null
@@ -125,7 +125,7 @@ export const useWatermarkStore = defineStore('watermark', () => {
     const isImage =
       /^image\/(png|jpeg|jpg)$/.test(candidate.type) || /\.(png|jpe?g)$/i.test(candidate.name)
     if (!isImage) {
-      error.value = 'Format gambar tidak didukung. Gunakan PNG atau JPG.'
+      error.value = 'Image format not supported. Use PNG or JPG.'
       return
     }
     clearUrl(imagePreview.value)
@@ -139,8 +139,8 @@ export const useWatermarkStore = defineStore('watermark', () => {
     if (!canProcess.value) {
       error.value =
         options.type === 'text'
-          ? 'Isi teks watermark terlebih dahulu.'
-          : 'Pilih gambar watermark terlebih dahulu.'
+          ? 'Enter the watermark text first.'
+          : 'Choose a watermark image first.'
       return
     }
     error.value = ''

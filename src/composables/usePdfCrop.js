@@ -7,11 +7,11 @@ const MIN_SIZE = 36
 
 export function usePdfCrop() {
   async function cropPdf(file, { margins, pages: pageRange }) {
-    if (!file) throw new Error('Belum ada file PDF.')
+    if (!file) throw new Error('No PDF file selected.')
     const pdf = await PDFDocument.load(await readFileAsArrayBuffer(file))
     const pages = pdf.getPages()
     const selected = selectedPageList(pageRange, pages.length)
-    if (!selected.length) throw new Error('Rentang halaman tidak valid.')
+    if (!selected.length) throw new Error('Page range is not valid.')
 
     const visible = Object.fromEntries(
       Object.entries(margins).map(([side, mm]) => [side, Math.max(0, Number(mm) || 0) * MM_TO_PT]),
@@ -24,7 +24,7 @@ export function usePdfCrop() {
       const width = box.width - m.left - m.right
       const height = box.height - m.top - m.bottom
       if (width < MIN_SIZE || height < MIN_SIZE) {
-        throw new Error(`Margin terlalu besar untuk halaman ${pageNumber}.`)
+        throw new Error(`Margin is too large for page ${pageNumber}.`)
       }
       page.setCropBox(box.x + m.left, box.y + m.bottom, width, height)
     }

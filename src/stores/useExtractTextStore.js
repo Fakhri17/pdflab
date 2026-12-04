@@ -19,7 +19,7 @@ export const useExtractTextStore = defineStore('extract-text', () => {
   const hasText = computed(() => pages.value.some(Boolean))
   const text = computed(() =>
     showPageBreaks.value
-      ? pages.value.map((page, index) => `--- Halaman ${index + 1} ---\n${page}`).join('\n\n')
+      ? pages.value.map((page, index) => `--- Page ${index + 1} ---\n${page}`).join('\n\n')
       : pages.value.filter(Boolean).join('\n\n'),
   )
   const wordCount = computed(() => text.value.split(/\s+/).filter(Boolean).length)
@@ -61,7 +61,7 @@ export const useExtractTextStore = defineStore('extract-text', () => {
         copied.value = false
       }, 2000)
     } catch {
-      error.value = 'Teks gagal disalin. Coba salin manual dari kotak teks.'
+      error.value = 'Could not copy the text. Try copying it manually from the text box.'
     }
   }
 

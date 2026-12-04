@@ -11,7 +11,7 @@ const props = defineProps({
   rotation: { type: Number, default: 0 },
   canRotate: { type: Boolean, default: true },
   canDelete: { type: Boolean, default: true },
-  deleteLabel: { type: String, default: 'Hapus item' },
+  deleteLabel: { type: String, default: 'Delete item' },
 })
 const emit = defineEmits(['close', 'rotate', 'remove', 'page-change'])
 const { renderPage } = usePdfRender()
@@ -39,7 +39,7 @@ async function loadPage() {
     image.value = imageUrl
     pageCount.value = result.pageCount
   } catch (caught) {
-    error.value = caught?.message || 'Preview halaman gagal dibuat.'
+    error.value = caught?.message || 'Failed to render the page preview.'
   } finally {
     loading.value = false
   }
@@ -94,20 +94,20 @@ onUnmounted(() => {
   >
     <button
       class="absolute right-5 top-5 text-paper transition hover:text-paper/70"
-      title="Tutup"
-      aria-label="Tutup preview"
+      title="Close"
+      aria-label="Close preview"
       @click="close"
     >
       <X :size="28" :stroke-width="1.8" />
     </button>
     <div class="flex max-h-full w-full max-w-6xl flex-col gap-4" @click.stop>
       <div class="relative grid min-h-0 flex-1 place-items-center overflow-auto">
-        <Loader v-if="loading" label="Memuat preview..." />
+        <Loader v-if="loading" label="Loading preview..." />
         <p v-else-if="error" class="text-sm text-red-200">{{ error }}</p>
         <img
           v-else-if="image"
           :src="image"
-          :alt="`${title}, halaman ${currentPage}`"
+          :alt="`${title}, page ${currentPage}`"
           class="max-h-[calc(100vh-9rem)] max-w-full object-contain transition-transform duration-200"
           :style="{ transform: `rotate(${rotation}deg)` }"
         />
@@ -116,7 +116,7 @@ onUnmounted(() => {
         <button
           class="rounded-md p-2 transition hover:bg-paper/15 disabled:opacity-30"
           :disabled="currentPage <= 1 || loading"
-          title="Halaman sebelumnya"
+          title="Previous page"
           @click="changePage(-1)"
         >
           <ChevronLeft :size="20" />
@@ -127,7 +127,7 @@ onUnmounted(() => {
         <button
           class="rounded-md p-2 transition hover:bg-paper/15 disabled:opacity-30"
           :disabled="!pageCount || currentPage >= pageCount || loading"
-          title="Halaman berikutnya"
+          title="Next page"
           @click="changePage(1)"
         >
           <ChevronRight :size="20" />
@@ -135,7 +135,7 @@ onUnmounted(() => {
         <button
           v-if="canRotate"
           class="rounded-md p-2 transition hover:bg-paper/15"
-          title="Putar 90 derajat"
+          title="Rotate 90°"
           @click="rotate"
         >
           <RotateCw :size="20" />

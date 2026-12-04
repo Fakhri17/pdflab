@@ -38,11 +38,11 @@ export const useOrganizeStore = defineStore('organize', () => {
   function getPdfErrorMessage(caught) {
     const message = caught?.message || ''
     if (/password|encrypted/i.test(message))
-      return 'PDF ini diproteksi password dan tidak dapat diproses.'
+      return 'This PDF is password-protected and cannot be processed.'
     if (/invalid|corrupt|format|xref/i.test(message))
-      return 'File PDF corrupt atau formatnya tidak valid.'
-    if (/worker/i.test(message)) return 'PDF renderer gagal dimuat. Refresh halaman lalu coba lagi.'
-    return 'File tidak dapat dibaca. Pastikan PDF tidak corrupt atau diproteksi password.'
+      return 'The PDF file is corrupt or its format is not valid.'
+    if (/worker/i.test(message)) return 'PDF renderer failed to load. Refresh the page and try again.'
+    return 'Could not read the file. Make sure the PDF is not corrupt or password-protected.'
   }
 
   function clearPreviewUrls(entries) {
@@ -56,11 +56,11 @@ export const useOrganizeStore = defineStore('organize', () => {
     const candidate = [...(fileList || [])][0]
     if (!candidate) return
     if (!candidate.name.toLowerCase().endsWith('.pdf')) {
-      error.value = `${candidate.name} bukan file PDF. Hanya file .pdf yang dapat diproses.`
+      error.value = `${candidate.name} is not a PDF. Only .pdf files are supported.`
       return
     }
     if (candidate.size > MAX_FILE_SIZE) {
-      error.value = `${candidate.name} melebihi batas ukuran maksimal 20 MB.`
+      error.value = `${candidate.name} exceeds the 20 MB size limit.`
       return
     }
 
@@ -70,7 +70,7 @@ export const useOrganizeStore = defineStore('organize', () => {
     renderProgress.value = 0
     warning.value =
       candidate.size > LARGE_FILE_SIZE
-        ? 'File besar. Preview dan proses akhir mungkin membutuhkan waktu lebih lama.'
+        ? 'Large file. Preview and final processing may take longer.'
         : ''
     const entry = reactive({
       name: candidate.name,
@@ -79,7 +79,7 @@ export const useOrganizeStore = defineStore('organize', () => {
       progress: 0,
       warning:
         candidate.size > LARGE_FILE_SIZE
-          ? 'File besar. Preview dan proses akhir mungkin membutuhkan waktu lebih lama.'
+          ? 'Large file. Preview and final processing may take longer.'
           : '',
     })
 
@@ -92,7 +92,7 @@ export const useOrganizeStore = defineStore('organize', () => {
         },
         (phase, count) => {
           if (phase === 'parsing' && count > MAX_PAGE_COUNT) {
-            throw new Error(`PDF terlalu banyak halaman. Maksimal ${MAX_PAGE_COUNT} halaman.`)
+            throw new Error(`This PDF has too many pages. The maximum is ${MAX_PAGE_COUNT} pages.`)
           }
         },
       )

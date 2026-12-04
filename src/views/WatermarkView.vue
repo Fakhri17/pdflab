@@ -35,7 +35,7 @@ onUnmounted(clear)
           Watermark<span class="text-accent">.</span>
         </h1>
         <p class="mt-4 text-base leading-7 text-muted">
-          Kasih teks atau logo di halaman PDF kamu.
+          Put text or a logo on your PDF pages.
         </p>
         <div class="mt-10"><UploadZone :multiple="false" @files="handlePdf" /></div>
         <div
@@ -57,11 +57,11 @@ onUnmounted(clear)
             class="inline-flex items-center gap-2 rounded-md border border-line bg-sheet px-3 py-2 text-sm font-semibold text-ink/75 hover:bg-line/20"
             @click="clear"
           >
-            <RotateCcw :size="16" /> Ganti PDF
+            <RotateCcw :size="16" /> Change PDF
           </button>
         </div>
         <div v-if="store.isLoading" class="rounded-md border border-line bg-sheet p-10">
-          <Loader label="Membuat preview halaman pertama..." />
+          <Loader label="Rendering first page preview..." />
         </div>
         <div v-else class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_480px]">
           <section
@@ -73,7 +73,7 @@ onUnmounted(clear)
             >
               <img
                 :src="store.preview || store.basePreview"
-                alt="Preview halaman pertama PDF"
+                alt="First page preview"
                 class="block max-h-[900px] max-w-full object-contain"
               />
               <div v-if="false" class="hidden">
@@ -118,7 +118,7 @@ onUnmounted(clear)
                 <img
                   v-else-if="store.imagePreview"
                   :src="store.imagePreview"
-                  alt="Preview gambar watermark"
+                  alt="Watermark image preview"
                   class="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 object-contain"
                   :style="{
                     left: `${store.options.x}%`,
@@ -131,7 +131,7 @@ onUnmounted(clear)
               </div>
             </div>
             <p v-if="store.previewError" class="mt-3 max-w-lg text-center text-xs text-amber-700">
-              Preview watermark gagal diperbarui: {{ store.previewError }}
+              Could not update the watermark preview: {{ store.previewError }}
             </p>
           </section>
 
@@ -165,7 +165,7 @@ onUnmounted(clear)
 
             <div v-if="store.options.type === 'text'" class="space-y-4">
               <label class="block text-sm font-semibold text-ink/80"
-                >Teks watermark<input
+                >Watermark text<input
                   v-model="store.options.text"
                   type="text"
                   placeholder="CONFIDENTIAL"
@@ -173,7 +173,7 @@ onUnmounted(clear)
               /></label>
               <div class="grid grid-cols-[1fr_90px] gap-3">
                 <label class="text-sm font-semibold text-ink/80"
-                  >Ukuran font<input
+                  >Font size<input
                     v-model.number="store.options.fontSize"
                     type="range"
                     min="8"
@@ -198,7 +198,7 @@ onUnmounted(clear)
                     <option value="Courier">Courier</option>
                   </select></label
                 ><label class="block text-sm font-semibold text-ink/80"
-                  >Gaya<select
+                  >Style<select
                     v-model="store.options.fontStyle"
                     class="mt-1.5 w-full rounded-md border border-line bg-sheet px-3 py-2 text-sm"
                   >
@@ -209,7 +209,7 @@ onUnmounted(clear)
                 >
               </div>
               <label class="block text-sm font-semibold text-ink/80"
-                >Jarak antar huruf
+                >Letter spacing
                 <span class="font-normal text-muted"
                   >{{ store.options.characterSpacing }} pt</span
                 ><input
@@ -222,7 +222,7 @@ onUnmounted(clear)
               /></label>
               <div class="grid grid-cols-[1fr_auto] items-center gap-3">
                 <label class="text-sm font-semibold text-ink/80"
-                  >Warna teks<span class="mt-1 block text-xs font-normal text-muted">{{
+                  >Text color<span class="mt-1 block text-xs font-normal text-muted">{{
                     store.options.color
                   }}</span></label
                 ><input
@@ -232,7 +232,7 @@ onUnmounted(clear)
                 />
               </div>
               <label class="block text-sm font-semibold text-ink/80"
-                >Rotasi <span class="font-normal text-muted">{{ store.options.rotation }}°</span
+                >Rotation <span class="font-normal text-muted">{{ store.options.rotation }}°</span
                 ><input
                   v-model.number="store.options.rotation"
                   type="range"
@@ -249,7 +249,7 @@ onUnmounted(clear)
                 Tile / ulangi watermark</label
               >
               <label v-if="store.options.tile" class="block text-sm font-semibold text-ink/80"
-                >Jarak tile (pt)<input
+                >Tile spacing (pt)<input
                   v-model.number="store.options.tileSpacing"
                   type="number"
                   min="0"
@@ -260,7 +260,7 @@ onUnmounted(clear)
 
             <div v-else class="space-y-4">
               <label class="block text-sm font-semibold text-ink/80"
-                >Gambar watermark<input
+                >Watermark image<input
                   type="file"
                   accept="image/png,image/jpeg,.png,.jpg,.jpeg"
                   class="mt-1.5 block w-full rounded-md border border-line p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-line/60 file:px-3 file:py-1.5 file:font-semibold file:text-ink"
@@ -270,7 +270,7 @@ onUnmounted(clear)
                 {{ store.imageFile.name }}
               </p>
               <label class="block text-sm font-semibold text-ink/80"
-                >Skala gambar
+                >Image scale
                 <span class="font-normal text-muted">{{ store.options.imageScale }}%</span
                 ><input
                   v-model.number="store.options.imageScale"
@@ -280,7 +280,7 @@ onUnmounted(clear)
                   class="mt-2 w-full accent-ink"
               /></label>
               <label class="block text-sm font-semibold text-ink/80"
-                >Rotasi gambar
+                >Image rotation
                 <span class="font-normal text-muted">{{ store.options.imageRotation }}°</span
                 ><input
                   v-model.number="store.options.imageRotation"
@@ -301,27 +301,27 @@ onUnmounted(clear)
                 class="mt-2 w-full accent-ink"
             /></label>
             <label class="block text-sm font-semibold text-ink/80"
-              >Posisi<select
+              >Position<select
                 v-model="store.options.position"
                 class="mt-1.5 w-full rounded-md border border-line bg-sheet px-3 py-2.5 text-sm"
               >
-                <option value="top-left">Kiri atas</option>
-                <option value="top-center">Tengah atas</option>
-                <option value="top-right">Kanan atas</option>
-                <option value="middle-left">Kiri tengah</option>
-                <option value="center">Tengah</option>
-                <option value="middle-right">Kanan tengah</option>
-                <option value="bottom-left">Kiri bawah</option>
-                <option value="bottom-center">Tengah bawah</option>
-                <option value="bottom-right">Kanan bawah</option>
+                <option value="top-left">Top left</option>
+                <option value="top-center">Top center</option>
+                <option value="top-right">Top right</option>
+                <option value="middle-left">Middle left</option>
+                <option value="center">Center</option>
+                <option value="middle-right">Middle right</option>
+                <option value="bottom-left">Bottom left</option>
+                <option value="bottom-center">Bottom center</option>
+                <option value="bottom-right">Bottom right</option>
               </select></label
             >
             <label class="block text-sm font-semibold text-ink/80"
-              >Halaman <span class="font-normal text-muted">(kosong = semua)</span
+              >Pages <span class="font-normal text-muted">(blank = all)</span
               ><input
                 v-model="store.options.pages"
                 type="text"
-                placeholder="Contoh: 1-3, 5"
+                placeholder="e.g. 1-3, 5"
                 class="mt-1.5 w-full rounded-md border border-line px-3 py-2.5 text-sm"
             /></label>
             <div
@@ -338,7 +338,7 @@ onUnmounted(clear)
               <AlertCircle :size="17" class="mt-0.5 shrink-0" />{{ store.error }}
             </div>
             <div v-if="store.isProcessing" class="space-y-3">
-              <ProgressBar :value="store.progress" label="Menerapkan watermark..." />
+              <ProgressBar :value="store.progress" label="Applying watermark..." />
             </div>
             <button
               :disabled="!store.canProcess"
@@ -346,7 +346,7 @@ onUnmounted(clear)
               @click="store.process"
             >
               <Download :size="18" />
-              {{ store.isProcessing ? 'Memproses...' : 'Download PDF' }}
+              {{ store.isProcessing ? 'Processing...' : 'Download PDF' }}
             </button>
           </section>
         </div>

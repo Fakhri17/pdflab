@@ -23,10 +23,10 @@ const tools = [
   <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
     <section class="py-16 sm:py-24">
       <h1 class="max-w-3xl font-display text-5xl leading-[1.05] tracking-tight sm:text-7xl">
-        Urus PDF tanpa ribet<span class="text-accent">.</span>
+        PDF tools that just work<span class="text-accent">.</span>
       </h1>
       <p class="mt-6 max-w-xl text-base leading-7 text-muted sm:text-lg">
-        Semua dikerjakan di HP atau laptop kamu sendiri, jadi file kamu tetap aman.
+        Everything happens in your browser. Nothing gets uploaded, so your files stay private.
       </p>
     </section>
 

@@ -4,13 +4,14 @@ import { AlertCircle, Download, RotateCcw } from '@lucide/vue'
 import UploadZone from '@/components/shared/UploadZone.vue'
 import Loader from '@/components/shared/Loader.vue'
 import { useCropStore } from '@/stores/useCropStore'
+import { pluralize } from '@/utils/format'
 
 const store = useCropStore()
 const sides = [
-  { key: 'top', label: 'Atas' },
-  { key: 'bottom', label: 'Bawah' },
-  { key: 'left', label: 'Kiri' },
-  { key: 'right', label: 'Kanan' },
+  { key: 'top', label: 'Top' },
+  { key: 'bottom', label: 'Bottom' },
+  { key: 'left', label: 'Left' },
+  { key: 'right', label: 'Right' },
 ]
 const presets = [0, 5, 10, 20]
 
@@ -25,7 +26,7 @@ onUnmounted(store.reset)
           Crop PDF<span class="text-accent">.</span>
         </h1>
         <p class="mt-4 text-base leading-7 text-muted">
-          Potong pinggiran halaman yang nggak perlu.
+          Trim off page edges you do not need.
         </p>
         <div class="mt-10"><UploadZone :multiple="false" @files="store.addFile" /></div>
         <div
@@ -46,7 +47,7 @@ onUnmounted(store.reset)
             <h1 class="font-display text-4xl leading-none">Crop PDF</h1>
             <p class="mt-2 truncate font-mono text-xs text-muted">
               {{ store.file.name }}<template v-if="store.pageCount">
-                · {{ store.pageCount }} halaman</template
+                · {{ pluralize(store.pageCount, 'page') }}</template
               >
             </p>
           </div>
@@ -55,12 +56,12 @@ onUnmounted(store.reset)
             :disabled="store.isProcessing"
             @click="store.reset"
           >
-            <RotateCcw :size="16" /> Ganti PDF
+            <RotateCcw :size="16" /> Change PDF
           </button>
         </div>
 
         <div v-if="store.isLoading" class="rounded-md border border-line bg-sheet p-10">
-          <Loader label="Membaca PDF..." />
+          <Loader label="Reading PDF..." />
         </div>
         <div v-else class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <section
@@ -69,7 +70,7 @@ onUnmounted(store.reset)
             <div class="relative border border-line bg-white">
               <img
                 :src="store.preview"
-                alt="Preview halaman pertama"
+                alt="First page preview"
                 class="block max-h-[720px] max-w-full"
               />
               <div class="pointer-events-none absolute inset-0">
@@ -108,12 +109,12 @@ onUnmounted(store.reset)
                 />
               </div>
             </div>
-            <p class="font-mono text-xs text-muted">Area gelap akan dibuang · Halaman 1</p>
+            <p class="font-mono text-xs text-muted">Dark area will be removed · Page 1</p>
           </section>
 
           <section class="space-y-6 rounded-md border border-line bg-sheet p-5 sm:p-6">
             <fieldset>
-              <legend class="mb-2 text-sm font-medium text-ink/80">Margin semua sisi</legend>
+              <legend class="mb-2 text-sm font-medium text-ink/80">Margin on all sides</legend>
               <div class="grid grid-cols-4 gap-2">
                 <button
                   v-for="preset in presets"
@@ -144,17 +145,17 @@ onUnmounted(store.reset)
             </div>
 
             <label class="block text-sm font-medium text-ink/80">
-              Halaman <span class="font-normal text-muted">(kosong = semua)</span>
+              Pages <span class="font-normal text-muted">(blank = all)</span>
               <input
                 v-model="store.pages"
                 type="text"
-                placeholder="Contoh: 1-3, 5"
+                placeholder="e.g. 1-3, 5"
                 class="mt-1.5 w-full rounded-md border border-line bg-sheet px-3 py-2.5 text-sm outline-none focus:border-ink"
               />
             </label>
 
             <p v-if="store.isTooLarge" class="text-xs text-amber-700">
-              Margin terlalu besar, hampir seluruh halaman akan terpotong.
+              Margin is too large, almost the whole page will be cropped out.
             </p>
             <div
               v-if="store.error"
@@ -170,7 +171,7 @@ onUnmounted(store.reset)
               @click="store.process"
             >
               <Download :size="18" />
-              {{ store.isProcessing ? 'Memproses...' : 'Download PDF' }}
+              {{ store.isProcessing ? 'Processing...' : 'Download PDF' }}
             </button>
           </section>
         </div>

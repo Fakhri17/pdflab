@@ -48,9 +48,9 @@ export const useSplitStore = defineStore('split', () => {
     )
     const oversized = incoming.find((file) => file.size > MAX_FILE_SIZE)
     if (invalid) {
-      error.value = `${invalid.name} bukan file PDF. Hanya file .pdf yang dapat diproses.`
+      error.value = `${invalid.name} is not a PDF. Only .pdf files are supported.`
     } else if (oversized) {
-      error.value = `${oversized.name} melebihi batas ukuran maksimal 20 MB.`
+      error.value = `${oversized.name} exceeds the 20 MB size limit.`
     }
 
     for (const file of incoming.filter(
@@ -72,9 +72,9 @@ export const useSplitStore = defineStore('split', () => {
         error: '',
         warning:
           file.size > LARGE_FILE_SIZE
-            ? 'File besar. Proses preview dan export mungkin membutuhkan waktu lebih lama.'
+            ? 'Large file. Preview and export may take longer.'
             : '',
-        label: 'Membaca file...',
+        label: 'Reading file...',
       }
       files.value.push(item)
       const fileEntry = files.value[files.value.length - 1]
@@ -83,15 +83,15 @@ export const useSplitStore = defineStore('split', () => {
           file,
           (current, total) => {
             fileEntry.progress = (current / total) * 100
-            fileEntry.label = `Merender halaman... ${Math.round(fileEntry.progress)}%`
+            fileEntry.label = `Rendering pages... ${Math.round(fileEntry.progress)}%`
           },
           (phase, pageCount) => {
-            if (phase === 'reading') fileEntry.label = 'Membaca file...'
-            else if (phase === 'parsing') fileEntry.label = 'Memuat dokumen...'
+            if (phase === 'reading') fileEntry.label = 'Reading file...'
+            else if (phase === 'parsing') fileEntry.label = 'Loading document...'
             else if (phase === 'rendering') {
               fileEntry.pageCount = pageCount
               fileEntry.rangeText = `1-${pageCount}`
-              fileEntry.label = 'Merender halaman... 0%'
+              fileEntry.label = 'Rendering pages... 0%'
             }
           },
           (page) => {
@@ -126,13 +126,13 @@ export const useSplitStore = defineStore('split', () => {
 
   function getPdfErrorMessage(caught) {
     const message = caught?.message || ''
-    if (/worker/i.test(message)) return 'PDF renderer gagal dimuat. Refresh halaman lalu coba lagi.'
-    if (/waktu membaca|gagal dibaca|dibatalkan/i.test(message)) return message
+    if (/worker/i.test(message)) return 'PDF renderer failed to load. Refresh the page and try again.'
+    if (/timed out|failed to read|was cancelled/i.test(message)) return message
     if (/password|encrypted/i.test(message))
-      return 'PDF ini diproteksi password dan tidak dapat dipreview.'
+      return 'This PDF is password-protected and cannot be previewed.'
     if (/invalid|corrupt|format/i.test(message))
-      return 'File PDF corrupt atau formatnya tidak valid.'
-    return 'File tidak dapat dibaca. Pastikan PDF tidak corrupt atau diproteksi password.'
+      return 'The PDF file is corrupt or its format is not valid.'
+    return 'Could not read the file. Make sure the PDF is not corrupt or password-protected.'
   }
 
   function createSplitPoints(pageCount) {
@@ -302,7 +302,7 @@ export const useSplitStore = defineStore('split', () => {
         saveAs(await zip.generateAsync({ type: 'blob' }), 'pdflab-split-files.zip')
       }
     } catch (caught) {
-      error.value = caught?.message || 'Split PDF gagal dilakukan. Periksa kembali range halaman.'
+      error.value = caught?.message || 'Split failed. Double-check the page range.'
     } finally {
       isProcessing.value = false
     }

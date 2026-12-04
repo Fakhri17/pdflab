@@ -3,7 +3,7 @@ import { readFileAsArrayBuffer } from '@/utils/file'
 
 export function usePdfMerge() {
   async function mergePdfs(files, onProgress) {
-    if (!files?.length) throw new Error('Belum ada file PDF untuk digabungkan.')
+    if (!files?.length) throw new Error('No PDF files to merge yet.')
 
     const output = await PDFDocument.create()
     for (const [index, file] of files.entries()) {

@@ -6,15 +6,16 @@ import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
 import { NUMBER_FORMATS } from '@/composables/usePdfPageNumbers'
 import { usePageNumbersStore } from '@/stores/usePageNumbersStore'
+import { pluralize } from '@/utils/format'
 
 const store = usePageNumbersStore()
 const positions = [
-  { value: 'top-left', label: 'Kiri atas' },
-  { value: 'top-center', label: 'Tengah atas' },
-  { value: 'top-right', label: 'Kanan atas' },
-  { value: 'bottom-left', label: 'Kiri bawah' },
-  { value: 'bottom-center', label: 'Tengah bawah' },
-  { value: 'bottom-right', label: 'Kanan bawah' },
+  { value: 'top-left', label: 'Top left' },
+  { value: 'top-center', label: 'Top center' },
+  { value: 'top-right', label: 'Top right' },
+  { value: 'bottom-left', label: 'Bottom left' },
+  { value: 'bottom-center', label: 'Bottom center' },
+  { value: 'bottom-right', label: 'Bottom right' },
 ]
 const formats = Object.entries(NUMBER_FORMATS)
 
@@ -28,7 +29,7 @@ onUnmounted(store.reset)
         <h1 class="font-display text-5xl leading-none tracking-tight sm:text-6xl">
           Page Numbers<span class="text-accent">.</span>
         </h1>
-        <p class="mt-4 text-base leading-7 text-muted">Kasih nomor di setiap halaman PDF kamu.</p>
+        <p class="mt-4 text-base leading-7 text-muted">Add numbers to every page of your PDF.</p>
         <div class="mt-10"><UploadZone :multiple="false" @files="store.addFile" /></div>
         <div
           v-if="store.error"
@@ -48,7 +49,7 @@ onUnmounted(store.reset)
             <h1 class="font-display text-4xl leading-none">Page Numbers</h1>
             <p class="mt-2 truncate font-mono text-xs text-muted">
               {{ store.file.name }}<template v-if="store.pageCount">
-                · {{ store.pageCount }} halaman</template
+                · {{ pluralize(store.pageCount, 'page') }}</template
               >
             </p>
           </div>
@@ -57,12 +58,12 @@ onUnmounted(store.reset)
             :disabled="store.isProcessing"
             @click="store.reset"
           >
-            <RotateCcw :size="16" /> Ganti PDF
+            <RotateCcw :size="16" /> Change PDF
           </button>
         </div>
 
         <div v-if="store.isLoading" class="rounded-md border border-line bg-sheet p-10">
-          <Loader label="Membaca PDF..." />
+          <Loader label="Reading PDF..." />
         </div>
         <div v-else class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <section
@@ -71,18 +72,18 @@ onUnmounted(store.reset)
             <img
               v-if="store.preview"
               :src="store.preview"
-              :alt="`Preview halaman ${store.previewPage}`"
+              :alt="`Preview of page ${store.previewPage}`"
               class="max-h-[720px] max-w-full border border-line bg-white object-contain"
             />
-            <p class="font-mono text-xs text-muted">Halaman {{ store.previewPage }}</p>
+            <p class="font-mono text-xs text-muted">Page {{ store.previewPage }}</p>
             <p v-if="store.previewError" class="text-xs text-amber-700">
-              Preview gagal diperbarui: {{ store.previewError }}
+              Could not update the preview: {{ store.previewError }}
             </p>
           </section>
 
           <section class="space-y-6 rounded-md border border-line bg-sheet p-5 sm:p-6">
             <fieldset>
-              <legend class="mb-2 text-sm font-medium text-ink/80">Posisi</legend>
+              <legend class="mb-2 text-sm font-medium text-ink/80">Position</legend>
               <div class="grid grid-cols-3 gap-2">
                 <button
                   v-for="position in positions"
@@ -114,7 +115,7 @@ onUnmounted(store.reset)
 
             <div class="grid grid-cols-2 gap-3">
               <label class="block text-sm font-medium text-ink/80">
-                Mulai dari
+                Start at
                 <input
                   v-model.number="store.options.start"
                   type="number"
@@ -123,7 +124,7 @@ onUnmounted(store.reset)
                 />
               </label>
               <label class="block text-sm font-medium text-ink/80">
-                Ukuran huruf
+                Font size
                 <input
                   v-model.number="store.options.fontSize"
                   type="number"
@@ -135,11 +136,11 @@ onUnmounted(store.reset)
             </div>
 
             <label class="block text-sm font-medium text-ink/80">
-              Halaman <span class="font-normal text-muted">(kosong = semua)</span>
+              Pages <span class="font-normal text-muted">(blank = all)</span>
               <input
                 v-model="store.options.pages"
                 type="text"
-                placeholder="Contoh: 2-10"
+                placeholder="e.g. 2-10"
                 class="mt-1.5 w-full rounded-md border border-line bg-sheet px-3 py-2.5 text-sm outline-none focus:border-ink"
               />
             </label>
@@ -147,7 +148,7 @@ onUnmounted(store.reset)
             <ProgressBar
               v-if="store.isProcessing"
               :value="store.progress"
-              label="Menambahkan nomor..."
+              label="Adding numbers..."
             />
             <div
               v-if="store.error"
@@ -163,7 +164,7 @@ onUnmounted(store.reset)
               @click="store.process"
             >
               <Download :size="18" />
-              {{ store.isProcessing ? 'Memproses...' : 'Download PDF' }}
+              {{ store.isProcessing ? 'Processing...' : 'Download PDF' }}
             </button>
           </section>
         </div>

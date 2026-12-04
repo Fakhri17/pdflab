@@ -4,6 +4,7 @@ import { AlertCircle, Check, Copy, Download, RotateCcw } from '@lucide/vue'
 import UploadZone from '@/components/shared/UploadZone.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
 import { useExtractTextStore } from '@/stores/useExtractTextStore'
+import { pluralize } from '@/utils/format'
 
 const store = useExtractTextStore()
 
@@ -18,7 +19,7 @@ onUnmounted(store.reset)
           Extract Text<span class="text-accent">.</span>
         </h1>
         <p class="mt-4 text-base leading-7 text-muted">
-          Ambil semua tulisan di PDF, lalu salin atau simpan jadi file .txt.
+          Pull all the text out of a PDF, then copy it or save it as a .txt file.
         </p>
         <div class="mt-10"><UploadZone :multiple="false" @files="store.addFile" /></div>
         <div
@@ -44,19 +45,19 @@ onUnmounted(store.reset)
             :disabled="store.isProcessing"
             @click="store.reset"
           >
-            <RotateCcw :size="16" /> Ganti PDF
+            <RotateCcw :size="16" /> Change PDF
           </button>
         </div>
 
         <div v-if="store.isProcessing" class="rounded-md border border-line bg-sheet p-8">
-          <ProgressBar :value="store.progress" label="Mengambil teks..." />
+          <ProgressBar :value="store.progress" label="Extracting text..." />
         </div>
 
         <div
           v-else-if="!store.hasText"
           class="rounded-md border border-line bg-sheet p-8 text-sm leading-6 text-ink/80"
         >
-          PDF ini tidak punya teks yang bisa diambil. Biasanya karena isinya hasil scan atau foto.
+          This PDF has no extractable text. That usually means it is a scan or a photo.
         </div>
 
         <template v-else>
@@ -64,10 +65,10 @@ onUnmounted(store.reset)
             <div class="flex flex-wrap items-center gap-4">
               <label class="flex cursor-pointer items-center gap-2 text-sm text-ink/80">
                 <input v-model="store.showPageBreaks" type="checkbox" class="size-4 accent-ink" />
-                Pemisah halaman
+                Page separators
               </label>
               <span class="font-mono text-xs text-muted">
-                {{ store.wordCount }} kata · {{ store.pages.length }} halaman
+                {{ pluralize(store.wordCount, 'word') }} · {{ pluralize(store.pages.length, 'page') }}
               </span>
             </div>
             <div class="flex gap-2">
@@ -77,7 +78,7 @@ onUnmounted(store.reset)
               >
                 <Check v-if="store.copied" :size="16" class="text-emerald-700" />
                 <Copy v-else :size="16" />
-                {{ store.copied ? 'Tersalin' : 'Salin' }}
+                {{ store.copied ? 'Copied' : 'Copy' }}
               </button>
               <button
                 class="inline-flex items-center gap-2 rounded-md bg-ink px-4 py-2 text-sm font-semibold text-paper transition-colors hover:bg-accent"
@@ -90,7 +91,7 @@ onUnmounted(store.reset)
           <textarea
             :value="store.text"
             readonly
-            aria-label="Teks hasil ekstraksi"
+            aria-label="Extracted text"
             class="h-[65vh] w-full resize-y rounded-md border border-line bg-sheet p-4 font-mono text-sm leading-6 text-ink outline-none focus:border-ink"
           />
         </template>

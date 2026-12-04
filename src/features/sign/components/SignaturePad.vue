@@ -125,7 +125,7 @@ onUnmounted(() => resizeObserver?.disconnect())
   <canvas
     ref="canvas"
     class="absolute inset-0 z-20 size-full cursor-crosshair touch-none"
-    aria-label="Gambar tanda tangan langsung di halaman"
+    aria-label="Draw your signature right on the page"
     @pointerdown.prevent="start"
     @pointermove="move"
     @pointerup="end"

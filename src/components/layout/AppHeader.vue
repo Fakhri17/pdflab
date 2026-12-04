@@ -54,7 +54,7 @@ const navLinks = [
             aria-controls="mobile-menu"
             :aria-expanded="isMenuOpen"
           >
-            <span class="sr-only">Buka menu</span>
+            <span class="sr-only">Open menu</span>
             <Menu v-if="!isMenuOpen" :size="22" />
             <X v-else :size="22" />
           </button>

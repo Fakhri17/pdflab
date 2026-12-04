@@ -4,6 +4,7 @@ import { AlertCircle, Download, RotateCcw } from '@lucide/vue'
 import UploadZone from '@/components/shared/UploadZone.vue'
 import Loader from '@/components/shared/Loader.vue'
 import { useFormStore } from '@/stores/useFormStore'
+import { pluralize } from '@/utils/format'
 
 const store = useFormStore()
 
@@ -26,7 +27,7 @@ onUnmounted(store.reset)
           Fill Form<span class="text-accent">.</span>
         </h1>
         <p class="mt-4 text-base leading-7 text-muted">
-          Isi formulir PDF tanpa perlu dicetak dulu.
+          Fill out PDF forms without printing them first.
         </p>
         <div class="mt-10"><UploadZone :multiple="false" @files="store.addFile" /></div>
         <div
@@ -47,7 +48,7 @@ onUnmounted(store.reset)
             <h1 class="font-display text-4xl leading-none">Fill Form</h1>
             <p class="mt-2 truncate font-mono text-xs text-muted">
               {{ store.file.name }}<template v-if="store.hasFields">
-                · {{ store.fields.length }} isian</template
+                · {{ pluralize(store.fields.length, 'field') }}</template
               >
             </p>
           </div>
@@ -56,19 +57,19 @@ onUnmounted(store.reset)
             :disabled="store.isProcessing"
             @click="store.reset"
           >
-            <RotateCcw :size="16" /> Ganti PDF
+            <RotateCcw :size="16" /> Change PDF
           </button>
         </div>
 
         <div v-if="store.isLoading" class="rounded-md border border-line bg-sheet p-10">
-          <Loader label="Membaca form..." />
+          <Loader label="Reading form..." />
         </div>
 
         <div
           v-else-if="!store.hasFields"
           class="rounded-md border border-line bg-sheet p-8 text-sm leading-6 text-ink/80"
         >
-          PDF ini tidak punya kolom isian yang bisa diisi.
+          This PDF has no fillable fields.
         </div>
 
         <section v-else class="space-y-5 rounded-md border border-line bg-sheet p-5 sm:p-6">
@@ -111,7 +112,7 @@ onUnmounted(store.reset)
 
             <label v-else class="block text-sm font-medium text-ink/80">
               <span class="capitalize">{{ fieldLabel(field.name) }}</span>
-              <span v-if="field.readOnly" class="font-normal text-muted"> (terkunci)</span>
+              <span v-if="field.readOnly" class="font-normal text-muted"> (locked)</span>
               <select
                 v-if="field.type === 'dropdown'"
                 v-model="store.values[field.name]"
@@ -157,9 +158,9 @@ onUnmounted(store.reset)
             <label class="flex cursor-pointer items-start gap-3 text-sm text-ink">
               <input v-model="store.flatten" type="checkbox" class="mt-0.5 size-4 accent-ink" />
               <span>
-                Kunci isian
+                Lock fields
                 <span class="block text-xs text-muted">
-                  Isian jadi bagian dari halaman dan tidak bisa diubah lagi.
+                  Fields become part of the page and can no longer be edited.
                 </span>
               </span>
             </label>
@@ -179,7 +180,7 @@ onUnmounted(store.reset)
             @click="store.process"
           >
             <Download :size="18" />
-            {{ store.isProcessing ? 'Menyimpan...' : 'Download PDF' }}
+            {{ store.isProcessing ? 'Saving...' : 'Download PDF' }}
           </button>
         </section>
       </div>

@@ -49,11 +49,11 @@ const badgeClasses = [
         >
           <div
             class="page-drag-handle relative cursor-grab overflow-hidden rounded-sm border border-line bg-sheet p-1.5 active:cursor-grabbing"
-            :title="`Seret halaman ${page.number} dari ${page.fileName} untuk mengubah urutan`"
+            :title="`Drag page ${page.number} of ${page.fileName} to reorder`"
           >
             <img
               :src="page.image"
-              :alt="`Halaman ${page.number}`"
+              :alt="`Page ${page.number}`"
               class="aspect-3/4 w-full select-none object-contain transition-transform duration-200"
               :style="{ transform: `rotate(${page.rotation || 0}deg) scale(${page.zoom || 1})` }"
               loading="lazy"
@@ -67,28 +67,28 @@ const badgeClasses = [
             >
               <button
                 class="grid size-7 place-items-center rounded hover:bg-line/50 hover:text-ink"
-                title="Lihat preview lebih jelas"
+                title="View larger preview"
                 @click="emit('page-preview', page)"
               >
                 <Search :size="15" />
               </button>
               <button
                 class="grid size-7 place-items-center rounded hover:bg-line/50 hover:text-ink"
-                title="Putar 90°"
+                title="Rotate 90°"
                 @click="emit('page-action', 'rotate', page)"
               >
                 <RotateCw :size="15" />
               </button>
               <button
                 class="grid size-7 place-items-center rounded hover:bg-line/50 hover:text-ink"
-                title="Duplikat halaman"
+                title="Duplicate page"
                 @click="emit('page-action', 'duplicate', page)"
               >
                 <Copy :size="15" />
               </button>
               <button
                 class="grid size-7 place-items-center rounded text-accent hover:bg-accent/10"
-                title="Hapus halaman"
+                title="Delete page"
                 @click="emit('page-action', 'remove', page)"
               >
                 <Trash2 :size="15" />
@@ -98,7 +98,7 @@ const badgeClasses = [
             <span
               class="pointer-events-none absolute inset-x-2 bottom-2 rounded-md bg-ink/80 px-2 py-1 text-center text-[11px] font-medium text-paper opacity-0 transition group-hover:opacity-100"
             >
-              Seret untuk pindah
+              Drag to move
             </span>
           </div>
           <figcaption class="mt-2 text-center">
@@ -122,8 +122,8 @@ const badgeClasses = [
           "
           :title="
             props.splitPoints.includes(index + 1)
-              ? `Hapus pemisah setelah halaman ${index + 1}`
-              : `Pisahkan setelah halaman ${index + 1}`
+              ? `Remove split after page ${index + 1}`
+              : `Split after page ${index + 1}`
           "
           @click.stop="emit('toggle-split', index + 1)"
         >

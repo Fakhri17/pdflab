@@ -35,7 +35,7 @@ function getAnchorPosition(position, pageWidth, pageHeight, itemWidth, itemHeigh
 
 export function usePdfWatermark() {
   async function watermarkPdf(file, options, onProgress) {
-    if (!file) throw new Error('Belum ada file PDF.')
+    if (!file) throw new Error('No PDF file selected.')
     const source = await PDFDocument.load(await readFileAsArrayBuffer(file))
     const output = await PDFDocument.create()
     const pages = await output.copyPages(source, source.getPageIndices())
@@ -62,7 +62,7 @@ export function usePdfWatermark() {
     let image = null
 
     if (options.type === 'image') {
-      if (!options.imageFile) throw new Error('Pilih gambar watermark terlebih dahulu.')
+      if (!options.imageFile) throw new Error('Choose a watermark image first.')
       const imageBytes = await readFileAsArrayBuffer(options.imageFile)
       image =
         options.imageFile.type === 'image/png' || /\.png$/i.test(options.imageFile.name)

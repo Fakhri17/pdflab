@@ -14,7 +14,7 @@ import AppHeader from '@/components/layout/AppHeader.vue'
       <div
         class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 font-mono text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8"
       >
-        <p>© 2026 pdflab — file kamu tetap di HP atau laptopmu.</p>
+        <p>© 2026 pdflab — your files never leave your device.</p>
         <a
           href="mailto:fakhricoffe@gmail.com"
           class="w-fit underline decoration-line underline-offset-4 transition-colors hover:text-ink hover:decoration-accent"

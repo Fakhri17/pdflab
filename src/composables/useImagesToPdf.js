@@ -44,7 +44,7 @@ export function useImagesToPdf() {
   }
 
   async function createPdf(images, options, onProgress) {
-    if (!images?.length) throw new Error('Belum ada gambar untuk dikonversi.')
+    if (!images?.length) throw new Error('No images to convert yet.')
 
     const output = await PDFDocument.create()
     const margin = 36

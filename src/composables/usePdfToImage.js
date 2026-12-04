@@ -6,7 +6,7 @@ const MAX_CANVAS_PIXELS = 16_000_000
 function canvasToBlob(canvas, type, quality) {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('Gambar halaman gagal dibuat.'))),
+      (blob) => (blob ? resolve(blob) : reject(new Error('Failed to render the page image.'))),
       type,
       quality,
     )
@@ -26,7 +26,7 @@ export function usePdfToImage() {
         const viewport = page.getViewport({ scale: Math.min(dpi / 72, maxScale) })
         const canvas = document.createElement('canvas')
         const context = canvas.getContext('2d')
-        if (!context) throw new Error('Browser tidak mendukung rendering canvas.')
+        if (!context) throw new Error('Your browser does not support canvas rendering.')
         canvas.width = Math.floor(viewport.width)
         canvas.height = Math.floor(viewport.height)
         context.fillStyle = '#ffffff'

@@ -18,8 +18,8 @@ import { useSignStore } from '@/stores/useSignStore'
 
 const store = useSignStore()
 const colors = [
-  { value: '#161513', label: 'Hitam' },
-  { value: '#1f3a93', label: 'Biru' },
+  { value: '#161513', label: 'Black' },
+  { value: '#1f3a93', label: 'Blue' },
 ]
 const color = ref(colors[0].value)
 const isDrawing = ref(true)
@@ -54,7 +54,7 @@ async function handleImage(event) {
   event.target.value = ''
   if (!candidate) return
   if (!/^image\/(png|jpeg)$/.test(candidate.type)) {
-    store.error = 'Gunakan gambar PNG atau JPG.'
+    store.error = 'Use a PNG or JPG image.'
     return
   }
   if (hasStrokes.value) await finishDrawing()
@@ -71,7 +71,7 @@ async function handleImage(event) {
     URL.revokeObjectURL(url)
   }
   image.onerror = () => {
-    store.error = 'Gambar tidak bisa dibaca.'
+    store.error = 'Could not read the image.'
     URL.revokeObjectURL(url)
   }
   image.src = url
@@ -132,7 +132,7 @@ onUnmounted(store.reset)
           Sign PDF<span class="text-accent">.</span>
         </h1>
         <p class="mt-4 text-base leading-7 text-muted">
-          Tanda tangan langsung di halaman PDF, lalu download.
+          Sign right on your PDF pages, then download.
         </p>
         <div class="mt-10"><UploadZone :multiple="false" @files="store.addFile" /></div>
         <div
@@ -158,12 +158,12 @@ onUnmounted(store.reset)
             :disabled="store.isProcessing"
             @click="store.reset"
           >
-            <RotateCcw :size="16" /> Ganti PDF
+            <RotateCcw :size="16" /> Change PDF
           </button>
         </div>
 
         <div v-if="store.isLoading" class="rounded-md border border-line bg-sheet p-10">
-          <Loader label="Membaca PDF..." />
+          <Loader label="Reading PDF..." />
         </div>
         <div v-else class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
           <section class="rounded-md border border-line bg-line/25">
@@ -180,7 +180,7 @@ onUnmounted(store.reset)
                   "
                   @click="startDrawing"
                 >
-                  <PenLine :size="16" /> Gambar
+                  <PenLine :size="16" /> Draw
                 </button>
                 <label
                   class="inline-flex cursor-pointer items-center gap-2 rounded-md border border-line px-3 py-1.5 text-sm font-medium text-ink/80 transition-colors hover:border-ink"
@@ -201,7 +201,7 @@ onUnmounted(store.reset)
                     :class="color === option.value ? 'border-accent' : 'border-transparent'"
                     :style="{ backgroundColor: option.value }"
                     :title="option.label"
-                    :aria-label="`Warna ${option.label}`"
+                    :aria-label="`${option.label} color`"
                     @click="color = option.value"
                   />
                 </div>
@@ -211,7 +211,7 @@ onUnmounted(store.reset)
                 <button
                   class="rounded-md border border-line bg-sheet p-1.5 text-ink transition-colors hover:border-ink disabled:opacity-30"
                   :disabled="store.currentPage <= 1 || store.isRendering"
-                  title="Halaman sebelumnya"
+                  title="Previous page"
                   @click="changePage(store.currentPage - 1)"
                 >
                   <ChevronLeft :size="16" />
@@ -222,7 +222,7 @@ onUnmounted(store.reset)
                 <button
                   class="rounded-md border border-line bg-sheet p-1.5 text-ink transition-colors hover:border-ink disabled:opacity-30"
                   :disabled="store.currentPage >= store.pageCount || store.isRendering"
-                  title="Halaman berikutnya"
+                  title="Next page"
                   @click="changePage(store.currentPage + 1)"
                 >
                   <ChevronRight :size="16" />
@@ -234,20 +234,20 @@ onUnmounted(store.reset)
               v-if="isDrawing"
               class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2 text-sm"
             >
-              <span class="text-ink/80">Gambar tanda tanganmu langsung di halaman.</span>
+              <span class="text-ink/80">Draw your signature right on the page.</span>
               <div class="flex gap-2">
                 <button
                   class="rounded-md border border-line px-3 py-1.5 text-ink/80 transition-colors hover:border-ink"
                   @click="hasStrokes ? pad.clear() : cancelDrawing()"
                 >
-                  {{ hasStrokes ? 'Ulangi' : 'Batal' }}
+                  {{ hasStrokes ? 'Clear' : 'Cancel' }}
                 </button>
                 <button
                   class="inline-flex items-center gap-1.5 rounded-md bg-ink px-3 py-1.5 font-medium text-paper transition-colors hover:bg-accent disabled:opacity-40"
                   :disabled="!hasStrokes"
                   @click="finishDrawing"
                 >
-                  <Check :size="15" /> Selesai
+                  <Check :size="15" /> Done
                 </button>
               </div>
             </div>
@@ -260,7 +260,7 @@ onUnmounted(store.reset)
               >
                 <img
                   :src="store.pageImage"
-                  :alt="`Halaman ${store.currentPage}`"
+                  :alt="`Page ${store.currentPage}`"
                   class="block max-h-[760px] max-w-full"
                   draggable="false"
                   @pointerdown="store.selectedId = null"
@@ -287,14 +287,14 @@ onUnmounted(store.reset)
                 >
                   <img
                     :src="placement.image.url"
-                    alt="Tanda tangan"
+                    alt="Signature"
                     class="pointer-events-none block w-full"
                     draggable="false"
                   />
                   <template v-if="store.selectedId === placement.id">
                     <button
                       class="absolute -right-3 -top-3 grid size-6 place-items-center rounded-full bg-accent text-paper"
-                      title="Hapus tanda tangan ini"
+                      title="Remove this signature"
                       @pointerdown.stop
                       @click.stop="store.removePlacement(placement.id)"
                     >
@@ -302,7 +302,7 @@ onUnmounted(store.reset)
                     </button>
                     <span
                       class="absolute -bottom-2 -right-2 size-4 cursor-nwse-resize touch-none rounded-sm border-2 border-accent bg-white"
-                      title="Tarik untuk mengubah ukuran"
+                      title="Drag to resize"
                       @pointerdown.stop="beginGesture($event, placement, 'resize')"
                     />
                   </template>
@@ -320,11 +320,11 @@ onUnmounted(store.reset)
 
           <section class="space-y-5 self-start rounded-md border border-line bg-sheet p-5">
             <div v-if="store.selected" class="space-y-2">
-              <p class="text-sm font-medium text-ink/80">Ukuran</p>
+              <p class="text-sm font-medium text-ink/80">Size</p>
               <div class="flex items-center gap-2">
                 <button
                   class="grid size-8 place-items-center rounded-md border border-line text-ink transition-colors hover:border-ink"
-                  title="Perkecil"
+                  title="Smaller"
                   @click="resizeBy(-0.03)"
                 >
                   −
@@ -335,18 +335,18 @@ onUnmounted(store.reset)
                   max="90"
                   :value="Math.round(store.selected.width * 100)"
                   class="w-full accent-ink"
-                  aria-label="Ukuran tanda tangan"
+                  aria-label="Signature size"
                   @input="store.updatePlacement(store.selectedId, { width: $event.target.value / 100 })"
                 />
                 <button
                   class="grid size-8 place-items-center rounded-md border border-line text-ink transition-colors hover:border-ink"
-                  title="Perbesar"
+                  title="Larger"
                   @click="resizeBy(0.03)"
                 >
                   +
                 </button>
               </div>
-              <p class="text-xs text-muted">Atau tarik kotak kecil di pojok tanda tangan.</p>
+              <p class="text-xs text-muted">Or drag the small handle at the corner of the signature.</p>
             </div>
 
             <button
@@ -359,7 +359,7 @@ onUnmounted(store.reset)
                 alt=""
                 class="h-10 w-20 shrink-0 rounded-sm bg-white object-contain p-1"
               />
-              Tempel lagi di halaman {{ store.currentPage }}
+              Place again on page {{ store.currentPage }}
             </button>
 
             <ul
@@ -377,18 +377,18 @@ onUnmounted(store.reset)
                     changePage(placement.page).then(() => (store.selectedId = placement.id))
                   "
                 >
-                  Tanda tangan · halaman {{ placement.page }}
+                  Signature · page {{ placement.page }}
                 </button>
                 <button
                   class="text-muted transition-colors hover:text-accent"
-                  title="Hapus"
+                  title="Remove"
                   @click="store.removePlacement(placement.id)"
                 >
                   <X :size="16" />
                 </button>
               </li>
             </ul>
-            <p v-else class="text-sm text-muted">Belum ada tanda tangan di PDF ini.</p>
+            <p v-else class="text-sm text-muted">No signatures on this PDF yet.</p>
 
             <div
               v-if="store.error"
@@ -404,7 +404,7 @@ onUnmounted(store.reset)
               @click="download"
             >
               <Download :size="18" />
-              {{ store.isProcessing ? 'Memproses...' : 'Download PDF' }}
+              {{ store.isProcessing ? 'Processing...' : 'Download PDF' }}
             </button>
           </section>
         </div>

@@ -2,16 +2,16 @@ import { PDFDocument, PDFName } from 'pdf-lib'
 import { readFileAsArrayBuffer } from '@/utils/file'
 
 export const METADATA_FIELDS = {
-  title: { label: 'Judul', key: 'Title' },
-  author: { label: 'Penulis', key: 'Author' },
-  subject: { label: 'Subjek', key: 'Subject' },
-  keywords: { label: 'Kata kunci', key: 'Keywords' },
-  creator: { label: 'Dibuat dengan', key: 'Creator' },
+  title: { label: 'Title', key: 'Title' },
+  author: { label: 'Author', key: 'Author' },
+  subject: { label: 'Subject', key: 'Subject' },
+  keywords: { label: 'Keywords', key: 'Keywords' },
+  creator: { label: 'Creator', key: 'Creator' },
   producer: { label: 'Producer', key: 'Producer' },
 }
 
 async function loadPdf(file) {
-  if (!file) throw new Error('Belum ada file PDF.')
+  if (!file) throw new Error('No PDF file selected.')
   return PDFDocument.load(await readFileAsArrayBuffer(file), { updateMetadata: false })
 }
 

@@ -23,7 +23,7 @@ const name = (value) => PDFName.of(value)
 function canvasToJpeg(canvas, quality) {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('Gambar gagal dikompres.'))),
+      (blob) => (blob ? resolve(blob) : reject(new Error('Failed to compress the image.'))),
       'image/jpeg',
       quality,
     )
@@ -227,7 +227,7 @@ async function rasterizePdf(data, settings, onStep) {
       canvas.width = Math.ceil(viewport.width)
       canvas.height = Math.ceil(viewport.height)
       const context = canvas.getContext('2d', { alpha: false })
-      if (!context) throw new Error('Browser tidak mendukung rendering canvas.')
+      if (!context) throw new Error('Your browser does not support canvas rendering.')
       context.fillStyle = '#ffffff'
       context.fillRect(0, 0, canvas.width, canvas.height)
 
@@ -252,7 +252,7 @@ async function rasterizePdf(data, settings, onStep) {
 
 export function usePdfCompress() {
   async function compressPdf(file, settings, onProgress) {
-    if (!file || file.size === 0) throw new Error('File PDF kosong atau tidak dapat dibaca.')
+    if (!file || file.size === 0) throw new Error('The PDF file is empty or cannot be read.')
 
     const original = new Uint8Array(await readFileAsArrayBuffer(file))
     const phases = settings.rasterize ? 2 : 1

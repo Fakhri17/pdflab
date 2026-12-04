@@ -16,6 +16,7 @@ import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
 import PdfPreviewModal from '@/components/shared/PdfPreviewModal.vue'
 import { useMergeStore } from '@/stores/useMergeStore'
+import { pluralize } from '@/utils/format'
 
 const store = useMergeStore()
 
@@ -89,7 +90,7 @@ function formatSize(bytes) {
           Merge PDF<span class="text-accent">.</span>
         </h1>
         <p class="mt-4 text-base leading-7 text-muted">
-          Susun urutan file, lalu gabungkan jadi satu.
+          Arrange your files, then merge them into one.
         </p>
       </section>
       <section class="mx-auto mt-10 max-w-3xl">
@@ -117,7 +118,7 @@ function formatSize(bytes) {
             <label
               class="inline-flex cursor-pointer items-center gap-2 rounded-md border border-line bg-sheet px-3 py-2 text-sm font-medium text-ink/80 transition hover:border-muted/40 hover:text-ink"
             >
-              <Plus :size="17" /> Tambah PDF
+              <Plus :size="17" /> Add PDF
               <input
                 type="file"
                 accept="application/pdf,.pdf"
@@ -128,7 +129,7 @@ function formatSize(bytes) {
             </label>
             <button
               class="rounded-md border border-line p-2 text-muted transition hover:border-accent/40 hover:bg-accent/10 hover:text-accent"
-              title="Hapus semua file"
+              title="Remove all files"
               @click="store.reset"
             >
               <Trash2 :size="18" />
@@ -136,7 +137,7 @@ function formatSize(bytes) {
           </div>
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
             <label class="flex items-center gap-2 text-sm text-ink/75">
-              Nama hasil
+              Output name
               <input
                 :value="store.outputName.replace(/\.pdf$/i, '')"
                 class="h-10 w-44 rounded-md border border-line px-3 text-sm font-medium outline-none focus:border-ink"
@@ -148,7 +149,7 @@ function formatSize(bytes) {
               class="inline-flex min-w-44 items-center justify-center gap-2 rounded-md bg-ink px-6 py-2.5 text-sm font-semibold text-paper transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
               @click="store.processMerge"
             >
-              <Loader v-if="store.isProcessing" label="Memproses..." class="text-paper" />
+              <Loader v-if="store.isProcessing" label="Processing..." class="text-paper" />
               <template v-else>Merge PDF <ArrowRight :size="17" /></template>
             </button>
           </div>
@@ -159,7 +160,7 @@ function formatSize(bytes) {
         v-if="hasLoadingFiles"
         class="mx-auto mt-4 max-w-4xl px-4"
         :value="store.files.reduce((total, file) => total + file.progress, 0) / store.files.length"
-        label="Menyiapkan preview PDF..."
+        label="Preparing PDF preview..."
       />
 
       <section
@@ -175,7 +176,7 @@ function formatSize(bytes) {
         >
           <div>
             <UploadCloud :size="36" class="mx-auto mb-3" />
-            <p class="font-semibold">Lepaskan PDF untuk menambah file</p>
+            <p class="font-semibold">Drop PDFs to add them</p>
           </div>
         </div>
 
@@ -202,7 +203,7 @@ function formatSize(bytes) {
                   <button
                     v-if="file.status === 'ready'"
                     class="rounded-md bg-sheet/95 p-1.5 text-muted opacity-0 transition group-hover:opacity-100 hover:bg-line/50 hover:text-ink focus:opacity-100"
-                    title="Lihat preview lebih jelas"
+                    title="View larger preview"
                     @mousedown.stop
                     @click.stop="openPreview(file)"
                   >
@@ -210,14 +211,14 @@ function formatSize(bytes) {
                   </button>
                   <button
                     class="rounded-md bg-sheet/95 p-1.5 text-muted transition hover:bg-line/50 hover:text-ink"
-                    title="Putar semua halaman 90 derajat"
+                    title="Rotate all pages 90°"
                     @click="store.rotateFile(file.id)"
                   >
                     <RotateCw :size="16" />
                   </button>
                   <button
                     class="rounded-md bg-sheet/95 p-1.5 text-muted transition hover:bg-accent/10 hover:text-accent"
-                    title="Hapus file"
+                    title="Remove file"
                     @click="store.removeFile(file.id)"
                   >
                     <Trash2 :size="16" />
@@ -252,7 +253,7 @@ function formatSize(bytes) {
                         {{ file.name }}
                       </h2>
                       <p class="mt-1 text-xs text-muted">
-                        {{ file.pageCount }} halaman · {{ formatSize(file.size) }}
+                        {{ pluralize(file.pageCount, 'page') }} · {{ formatSize(file.size) }}
                       </p>
                     </div>
                   </div>
@@ -266,7 +267,7 @@ function formatSize(bytes) {
               <label
                 class="grid min-h-80 cursor-pointer place-items-center rounded-md border border-dashed border-muted/40 bg-sheet/40 px-5 text-center text-sm font-medium text-accent transition hover:border-ink hover:bg-sheet/70"
               >
-                <span><UploadCloud :size="28" class="mx-auto mb-3" />Tambah PDF</span>
+                <span><UploadCloud :size="28" class="mx-auto mb-3" />Add PDF</span>
                 <input
                   type="file"
                   accept="application/pdf,.pdf"
@@ -278,7 +279,7 @@ function formatSize(bytes) {
             </template>
           </Draggable>
           <p class="mt-7 text-center text-sm text-muted">
-            Seret untuk mengatur urutan.
+            Drag to reorder.
           </p>
         </div>
       </section>
@@ -292,16 +293,16 @@ function formatSize(bytes) {
         <p>{{ store.error }}</p>
       </div>
       <p class="mx-auto mt-4 max-w-4xl px-4 text-center text-sm text-muted">
-        {{ readyCount }} PDF · {{ store.totalPages }} total halaman
+        {{ pluralize(readyCount, 'PDF') }} · {{ pluralize(store.totalPages, 'page') }} total
         <span v-if="readyCount < 2" class="font-semibold text-amber-600">
-          · Tambahkan minimal 2 PDF untuk merge</span
+          · Add at least 2 PDFs to merge</span
         >
       </p>
       <ProgressBar
         v-if="store.isProcessing"
         class="mx-auto mt-4 max-w-4xl px-4"
         :value="store.processProgress"
-        label="Menggabungkan PDF..."
+        label="Merging PDFs..."
       />
     </template>
   </main>
@@ -310,7 +311,7 @@ function formatSize(bytes) {
     :file="previewFile?.file"
     :rotation="previewFile?.rotation || 0"
     :title="previewFile?.name || 'Preview PDF'"
-    delete-label="Hapus file"
+    delete-label="Remove file"
     @close="closePreview"
     @rotate="rotatePreview"
     @remove="removePreview"

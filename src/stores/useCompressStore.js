@@ -8,20 +8,20 @@ import { createId } from '@/utils/format'
 export const COMPRESS_LEVELS = {
   low: {
     label: 'Low',
-    description: 'Kualitas tinggi · penurunan minimal',
-    detail: 'Gambar maks 2400 px · JPEG 85%',
+    description: 'High quality · minimal loss',
+    detail: 'Images up to 2400 px · JPEG 85%',
     settings: { quality: 0.85, maxImageSize: 2400, rasterScale: 2, rasterize: false },
   },
   medium: {
     label: 'Medium',
-    description: 'Seimbang antara kualitas dan ukuran',
-    detail: 'Gambar maks 1600 px · JPEG 70%',
+    description: 'Balanced quality and size',
+    detail: 'Images up to 1600 px · JPEG 70%',
     settings: { quality: 0.7, maxImageSize: 1600, rasterScale: 1.5, rasterize: false },
   },
   high: {
     label: 'High',
-    description: 'Ukuran paling kecil',
-    detail: 'Gambar maks 1100 px · JPEG 50% · halaman bisa dirender jadi gambar',
+    description: 'Smallest size',
+    detail: 'Images up to 1100 px · JPEG 50% · pages may be rendered as images',
     settings: { quality: 0.5, maxImageSize: 1100, rasterScale: 1.25, rasterize: true },
   },
 }
@@ -61,7 +61,7 @@ export const useCompressStore = defineStore('compress', () => {
     const invalid = incoming.find(
       (file) => file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf'),
     )
-    if (invalid) error.value = `${invalid.name} bukan file PDF. Hanya file .pdf yang dapat diproses.`
+    if (invalid) error.value = `${invalid.name} is not a PDF. Only .pdf files are supported.`
 
     incoming
       .filter(
@@ -81,7 +81,7 @@ export const useCompressStore = defineStore('compress', () => {
             processedLevel: null,
             result: null,
             error: '',
-            warning: file.size > 50 * 1024 * 1024 ? 'File di atas 50 MB dapat membutuhkan waktu dan memori lebih besar.' : '',
+            warning: file.size > 50 * 1024 * 1024 ? 'Files over 50 MB may take more time and memory.' : '',
           }),
         )
       })
@@ -93,9 +93,9 @@ export const useCompressStore = defineStore('compress', () => {
 
   function getErrorMessage(caught) {
     const message = caught?.message || ''
-    if (/password|encrypted/i.test(message)) return 'PDF diproteksi password dan tidak dapat diproses.'
-    if (/invalid|corrupt|format|PDF/i.test(message)) return 'File PDF corrupt atau formatnya tidak valid.'
-    return 'File tidak dapat dikompres. Pastikan PDF tidak corrupt atau diproteksi password.'
+    if (/password|encrypted/i.test(message)) return 'This PDF is password-protected and cannot be processed.'
+    if (/invalid|corrupt|format|PDF/i.test(message)) return 'The PDF file is corrupt or its format is not valid.'
+    return 'Could not compress the file. Make sure the PDF is not corrupt or password-protected.'
   }
 
   async function processCompress() {

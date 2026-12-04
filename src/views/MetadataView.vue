@@ -5,14 +5,15 @@ import UploadZone from '@/components/shared/UploadZone.vue'
 import Loader from '@/components/shared/Loader.vue'
 import { METADATA_FIELDS } from '@/composables/usePdfMetadata'
 import { useMetadataStore } from '@/stores/useMetadataStore'
+import { pluralize } from '@/utils/format'
 
 const store = useMetadataStore()
 const fieldEntries = Object.entries(METADATA_FIELDS)
 
 function formatDate(date) {
   return date
-    ? date.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
-    : 'Tidak ada'
+    ? date.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })
+    : 'None'
 }
 
 onUnmounted(store.reset)
@@ -26,7 +27,7 @@ onUnmounted(store.reset)
           Edit Metadata<span class="text-accent">.</span>
         </h1>
         <p class="mt-4 text-base leading-7 text-muted">
-          Ubah atau hapus info judul, penulis, dan lainnya yang tersimpan di PDF.
+          Edit or remove the title, author, and other info stored in your PDF.
         </p>
         <div class="mt-10"><UploadZone :multiple="false" @files="store.addFile" /></div>
         <div
@@ -47,7 +48,7 @@ onUnmounted(store.reset)
             <h1 class="font-display text-4xl leading-none">Edit Metadata</h1>
             <p class="mt-2 truncate font-mono text-xs text-muted">
               {{ store.file.name }}<template v-if="store.pageCount">
-                · {{ store.pageCount }} halaman</template
+                · {{ pluralize(store.pageCount, 'page') }}</template
               >
             </p>
           </div>
@@ -56,12 +57,12 @@ onUnmounted(store.reset)
             :disabled="store.isProcessing"
             @click="store.reset"
           >
-            <RotateCcw :size="16" /> Ganti PDF
+            <RotateCcw :size="16" /> Change PDF
           </button>
         </div>
 
         <div v-if="store.isLoading" class="rounded-md border border-line bg-sheet p-10">
-          <Loader label="Membaca PDF..." />
+          <Loader label="Reading PDF..." />
         </div>
 
         <section v-else class="space-y-5 rounded-md border border-line bg-sheet p-5 sm:p-6">
@@ -75,7 +76,7 @@ onUnmounted(store.reset)
               <input
                 v-model="store.fields[key]"
                 type="text"
-                placeholder="Kosong"
+                placeholder="Empty"
                 class="mt-1.5 w-full rounded-md border border-line bg-sheet px-3 py-2.5 text-sm outline-none placeholder:text-muted/60 focus:border-ink"
               />
             </label>
@@ -84,21 +85,21 @@ onUnmounted(store.reset)
           <div class="border-t border-line pt-5">
             <dl class="grid gap-2 font-mono text-xs text-muted sm:grid-cols-2">
               <div>
-                <dt class="inline">Dibuat:</dt>
+                <dt class="inline">Created:</dt>
                 <dd class="inline text-ink/80">{{ formatDate(store.createdAt) }}</dd>
               </div>
               <div>
-                <dt class="inline">Diubah:</dt>
+                <dt class="inline">Modified:</dt>
                 <dd class="inline text-ink/80">{{ formatDate(store.modifiedAt) }}</dd>
               </div>
             </dl>
             <label class="mt-3 flex cursor-pointer items-center gap-2 text-sm text-ink/80">
               <input v-model="store.removeDates" type="checkbox" class="size-4 accent-ink" />
-              Hapus tanggal dibuat & diubah
+              Remove created & modified dates
             </label>
           </div>
 
-          <p class="text-xs text-muted">Kolom yang dikosongkan akan dihapus dari file.</p>
+          <p class="text-xs text-muted">Empty fields will be removed from the file.</p>
 
           <div
             v-if="store.error"
@@ -113,7 +114,7 @@ onUnmounted(store.reset)
               class="inline-flex items-center justify-center gap-2 rounded-md border border-line px-4 py-3 text-sm font-medium text-ink/80 transition-colors hover:border-ink"
               @click="store.clearAll"
             >
-              <Eraser :size="17" /> Kosongkan semua
+              <Eraser :size="17" /> Clear all
             </button>
             <button
               :disabled="store.isProcessing"
@@ -121,7 +122,7 @@ onUnmounted(store.reset)
               @click="store.process"
             >
               <Download :size="18" />
-              {{ store.isProcessing ? 'Menyimpan...' : 'Download PDF' }}
+              {{ store.isProcessing ? 'Saving...' : 'Download PDF' }}
             </button>
           </div>
         </section>

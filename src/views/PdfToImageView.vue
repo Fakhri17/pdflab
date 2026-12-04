@@ -5,6 +5,7 @@ import UploadZone from '@/components/shared/UploadZone.vue'
 import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
 import { usePdfToImageStore } from '@/stores/usePdfToImageStore'
+import { pluralize } from '@/utils/format'
 
 const store = usePdfToImageStore()
 const formats = [
@@ -12,9 +13,9 @@ const formats = [
   { value: 'png', label: 'PNG' },
 ]
 const qualities = [
-  { value: 72, label: 'Rendah', hint: '72 dpi' },
-  { value: 150, label: 'Sedang', hint: '150 dpi' },
-  { value: 300, label: 'Tinggi', hint: '300 dpi' },
+  { value: 72, label: 'Low', hint: '72 dpi' },
+  { value: 150, label: 'Medium', hint: '150 dpi' },
+  { value: 300, label: 'High', hint: '300 dpi' },
 ]
 
 onUnmounted(store.reset)
@@ -28,7 +29,7 @@ onUnmounted(store.reset)
           PDF to Image<span class="text-accent">.</span>
         </h1>
         <p class="mt-4 text-base leading-7 text-muted">
-          Simpan tiap halaman PDF jadi gambar JPG atau PNG.
+          Save each PDF page as a JPG or PNG image.
         </p>
         <div class="mt-10"><UploadZone :multiple="false" @files="store.addFile" /></div>
         <div
@@ -49,7 +50,7 @@ onUnmounted(store.reset)
             <h1 class="font-display text-4xl leading-none">PDF to Image</h1>
             <p class="mt-2 truncate font-mono text-xs text-muted">
               {{ store.file.name }}<template v-if="store.pageCount">
-                · {{ store.pageCount }} halaman</template
+                · {{ pluralize(store.pageCount, 'page') }}</template
               >
             </p>
           </div>
@@ -58,12 +59,12 @@ onUnmounted(store.reset)
             :disabled="store.isProcessing"
             @click="store.reset"
           >
-            <RotateCcw :size="16" /> Ganti PDF
+            <RotateCcw :size="16" /> Change PDF
           </button>
         </div>
 
         <div v-if="store.isLoading" class="rounded-md border border-line bg-sheet p-10">
-          <Loader label="Membaca PDF..." />
+          <Loader label="Reading PDF..." />
         </div>
         <div v-else class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <section
@@ -72,10 +73,10 @@ onUnmounted(store.reset)
             <img
               v-if="store.preview"
               :src="store.preview"
-              alt="Preview halaman pertama"
+              alt="First page preview"
               class="max-h-[560px] max-w-full border border-line bg-white object-contain"
             />
-            <p class="font-mono text-xs text-muted">Halaman 1</p>
+            <p class="font-mono text-xs text-muted">Page 1</p>
           </section>
 
           <section class="space-y-6 rounded-md border border-line bg-sheet p-5 sm:p-6">
@@ -99,7 +100,7 @@ onUnmounted(store.reset)
             </fieldset>
 
             <fieldset>
-              <legend class="mb-2 text-sm font-medium text-ink/80">Kualitas</legend>
+              <legend class="mb-2 text-sm font-medium text-ink/80">Quality</legend>
               <div class="grid grid-cols-3 gap-2">
                 <button
                   v-for="quality in qualities"
@@ -119,11 +120,11 @@ onUnmounted(store.reset)
             </fieldset>
 
             <label class="block text-sm font-medium text-ink/80">
-              Halaman <span class="font-normal text-muted">(kosong = semua)</span>
+              Pages <span class="font-normal text-muted">(blank = all)</span>
               <input
                 v-model="store.options.pages"
                 type="text"
-                placeholder="Contoh: 1-3, 5"
+                placeholder="e.g. 1-3, 5"
                 class="mt-1.5 w-full rounded-md border border-line bg-sheet px-3 py-2.5 text-sm outline-none focus:border-ink"
               />
             </label>
@@ -131,7 +132,7 @@ onUnmounted(store.reset)
             <ProgressBar
               v-if="store.isProcessing"
               :value="store.progress"
-              label="Membuat gambar..."
+              label="Creating images..."
             />
             <div
               v-if="store.error"
@@ -147,11 +148,11 @@ onUnmounted(store.reset)
               @click="store.process"
             >
               <Download :size="18" />
-              <template v-if="store.isProcessing">Memproses...</template>
+              <template v-if="store.isProcessing">Processing...</template>
               <template v-else-if="store.selectedPages.length > 1">
-                Download {{ store.selectedPages.length }} gambar (ZIP)
+                Download {{ store.selectedPages.length }} images (ZIP)
               </template>
-              <template v-else>Download gambar</template>
+              <template v-else>Download image</template>
             </button>
           </section>
         </div>

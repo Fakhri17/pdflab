@@ -5,9 +5,9 @@ import { selectedPageList } from '@/utils/pageRange'
 
 export const NUMBER_FORMATS = {
   plain: { label: '1', template: '{n}' },
-  page: { label: 'Halaman 1', template: 'Halaman {n}' },
+  page: { label: 'Page 1', template: 'Page {n}' },
   ofTotal: { label: '1 / 10', template: '{n} / {total}' },
-  pageOfTotal: { label: 'Halaman 1 dari 10', template: 'Halaman {n} dari {total}' },
+  pageOfTotal: { label: 'Page 1 of 10', template: 'Page {n} of {total}' },
 }
 
 const MARGIN = 28
@@ -41,11 +41,11 @@ function drawLabel(page, text, font, size, position) {
 
 export function usePdfPageNumbers() {
   async function addPageNumbers(file, options, onProgress) {
-    if (!file) throw new Error('Belum ada file PDF.')
+    if (!file) throw new Error('No PDF file selected.')
     const pdf = await PDFDocument.load(await readFileAsArrayBuffer(file))
     const pages = pdf.getPages()
     const selected = selectedPageList(options.pages, pages.length)
-    if (!selected.length) throw new Error('Rentang halaman tidak valid.')
+    if (!selected.length) throw new Error('Page range is not valid.')
 
     const font = await pdf.embedFont(StandardFonts.Helvetica)
     const start = Math.max(1, Math.floor(Number(options.start) || 1))

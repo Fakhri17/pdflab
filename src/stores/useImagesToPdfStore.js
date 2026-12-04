@@ -37,9 +37,9 @@ export const useImagesToPdfStore = defineStore('imagesToPdf', () => {
     const invalid = incoming.find((file) => !isSupportedImage(file))
     const oversized = incoming.find((file) => file.size > MAX_FILE_SIZE)
     if (invalid) {
-      error.value = `${invalid.name} bukan gambar yang didukung. Hanya PNG, JPEG, dan JPG yang dapat diproses. HEIC tidak didukung.`
+      error.value = `${invalid.name} is not a supported image. Only PNG, JPEG, and JPG files are supported. HEIC is not supported.`
     } else if (oversized) {
-      error.value = `${oversized.name} melebihi batas ukuran maksimal 20 MB.`
+      error.value = `${oversized.name} exceeds the 20 MB size limit.`
     }
 
     for (const file of incoming.filter(
@@ -69,7 +69,7 @@ export const useImagesToPdfStore = defineStore('imagesToPdf', () => {
         entry.status = 'ready'
       } catch {
         entry.status = 'error'
-        entry.error = 'Gambar tidak dapat dibaca atau file rusak.'
+        entry.error = 'Could not read the image, or the file is damaged.'
         error.value = `${entry.name}: ${entry.error}`
       }
     }
@@ -114,7 +114,7 @@ export const useImagesToPdfStore = defineStore('imagesToPdf', () => {
       )
       saveAs(blob, outputName.value)
     } catch {
-      error.value = 'PDF gagal dibuat. Pastikan semua gambar valid dan coba lagi.'
+      error.value = 'Could not create the PDF. Make sure all images are valid and try again.'
     } finally {
       isProcessing.value = false
     }

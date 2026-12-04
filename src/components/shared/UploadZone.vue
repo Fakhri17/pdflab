@@ -5,9 +5,9 @@ import { FileUp } from '@lucide/vue'
 const props = defineProps({
   multiple: { type: Boolean, default: true },
   accept: { type: String, default: 'application/pdf,.pdf' },
-  dropLabel: { type: String, default: 'Taruh file PDF di sini' },
-  uploadLabel: { type: String, default: 'Pilih file PDF' },
-  hint: { type: String, default: 'Maksimal 20 MB per file' },
+  dropLabel: { type: String, default: 'Drop PDF files here' },
+  uploadLabel: { type: String, default: 'Choose PDF file' },
+  hint: { type: String, default: 'Max 20 MB per file' },
 })
 
 const emit = defineEmits(['files'])
@@ -58,7 +58,7 @@ function onDrop(event) {
     />
     <h2 class="font-display text-3xl leading-tight text-ink">{{ props.dropLabel }}</h2>
     <p class="mt-1 text-sm text-muted">
-      atau klik untuk pilih {{ props.multiple ? 'satu atau beberapa file' : 'file' }}
+      or click to choose {{ props.multiple ? 'one or more files' : 'a file' }}
     </p>
     <span
       class="mt-6 inline-flex items-center gap-2 rounded-md bg-ink px-4 py-2.5 text-sm font-medium text-paper transition-colors group-hover:bg-accent"

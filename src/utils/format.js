@@ -8,6 +8,10 @@ export function formatFileSize(bytes) {
   return `${value.toFixed(index === 0 ? 0 : 1)} ${units[index]}`
 }
 
+export function pluralize(count, singular, plural = `${singular}s`) {
+  return `${count} ${count === 1 ? singular : plural}`
+}
+
 export function createId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`
 }

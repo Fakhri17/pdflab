@@ -14,6 +14,7 @@ import ProgressBar from '@/components/shared/ProgressBar.vue'
 import PdfPreviewModal from '@/components/shared/PdfPreviewModal.vue'
 import PagePreview from '@/features/split/components/PagePreview.vue'
 import { useSplitStore } from '@/stores/split'
+import { pluralize } from '@/utils/format'
 
 const store = useSplitStore()
 
@@ -114,7 +115,7 @@ function handlePreviewDrop(event) {
           Split PDF<span class="text-accent">.</span>
         </h1>
         <p class="mt-4 text-base leading-7 text-muted">
-          Pilih titik potong dari preview halaman, lalu unduh hasilnya.
+          Pick split points from the page previews, then download the results.
         </p>
       </section>
 
@@ -143,7 +144,7 @@ function handlePreviewDrop(event) {
             <label
               class="inline-flex cursor-pointer items-center gap-2 rounded-md border border-line bg-sheet px-3 py-2 text-sm font-medium text-ink/80 transition hover:border-muted/40 hover:text-ink"
             >
-              <Plus :size="17" /> Tambah PDF
+              <Plus :size="17" /> Add PDF
               <input
                 type="file"
                 accept="application/pdf,.pdf"
@@ -154,7 +155,7 @@ function handlePreviewDrop(event) {
             </label>
             <button
               class="rounded-md border border-line p-2 text-muted transition hover:border-accent/40 hover:bg-accent/10 hover:text-accent"
-              title="Hapus semua file"
+              title="Remove all files"
               @click="store.reset"
             >
               <Trash2 :size="18" />
@@ -171,7 +172,7 @@ function handlePreviewDrop(event) {
                 :checked="store.splitEveryEnabled"
                 @change="store.setSplitEveryEnabled($event.target.checked)"
               />
-              Pisah setiap
+              Split every
             </label>
             <div
               class="flex h-10 items-center overflow-hidden rounded-md border border-line bg-sheet"
@@ -197,7 +198,7 @@ function handlePreviewDrop(event) {
                 <Plus :size="16" />
               </button>
             </div>
-            <span class="text-sm text-ink/75">halaman</span>
+            <span class="text-sm text-ink/75">{{ store.splitEveryCount === 1 ? 'page' : 'pages' }}</span>
             <button
               :disabled="
                 !readyCount || !allFilesReady || !store.orderedPages.length || store.isProcessing
@@ -205,7 +206,7 @@ function handlePreviewDrop(event) {
               class="inline-flex min-w-44 items-center justify-center gap-2 rounded-md bg-ink px-6 py-2.5 text-sm font-semibold text-paper transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
               @click="store.processSplit"
             >
-              <Loader v-if="store.isProcessing" label="Memproses..." class="text-paper" />
+              <Loader v-if="store.isProcessing" label="Processing..." class="text-paper" />
               <template v-else>{{ finishLabel }} <ArrowRight :size="17" /></template>
             </button>
           </div>
@@ -216,7 +217,7 @@ function handlePreviewDrop(event) {
         v-if="hasLoadingFiles"
         class="mx-auto mt-4 max-w-4xl px-4"
         :value="store.files.reduce((total, file) => total + file.progress, 0) / store.files.length"
-        label="Menyiapkan preview PDF..."
+        label="Preparing PDF preview..."
       />
 
       <section
@@ -232,7 +233,7 @@ function handlePreviewDrop(event) {
         >
           <div>
             <UploadCloud :size="36" class="mx-auto mb-3" />
-            <p class="font-semibold">Lepaskan PDF untuk menambah file</p>
+            <p class="font-semibold">Drop PDFs to add them</p>
           </div>
         </div>
 
@@ -265,7 +266,7 @@ function handlePreviewDrop(event) {
             <label
               class="ml-4 grid h-64 w-44 shrink-0 cursor-pointer place-items-center rounded-md border border-dashed border-muted/40 bg-sheet/40 px-5 text-center text-sm font-medium text-accent transition hover:border-ink hover:bg-sheet/70"
             >
-              <span><UploadCloud :size="24" class="mx-auto mb-3" />Tambah atau jatuhkan PDF</span>
+              <span><UploadCloud :size="24" class="mx-auto mb-3" />Add or drop PDFs</span>
               <input
                 type="file"
                 accept="application/pdf,.pdf"
@@ -286,14 +287,14 @@ function handlePreviewDrop(event) {
         <p>{{ store.error }}</p>
       </div>
       <div class="mx-auto mt-4 max-w-4xl px-4 text-center text-xs text-muted">
-        {{ store.outputCount }} file hasil · Klik gunting untuk memisah, seret halaman untuk
-        mengatur urutan.
+        {{ pluralize(store.outputCount, 'output file') }} · Click the scissors to split, drag pages to
+        reorder them.
       </div>
       <ProgressBar
         v-if="store.isProcessing"
         class="mx-auto mt-4 max-w-4xl px-4"
         :value="store.processProgress"
-        label="Membuat file hasil..."
+        label="Creating output files..."
       />
     </template>
   </main>
@@ -302,8 +303,8 @@ function handlePreviewDrop(event) {
     :file="previewPage?.file"
     :page="previewPage?.number || 1"
     :rotation="previewPage?.rotation || 0"
-    :title="previewPage ? `${previewPage.fileName} · Halaman ${previewPage.number}` : 'Preview PDF'"
-    delete-label="Hapus halaman"
+    :title="previewPage ? `${previewPage.fileName} · Page ${previewPage.number}` : 'Preview PDF'"
+    delete-label="Delete page"
     @close="closePreview"
     @page-change="handlePreviewPageChange"
     @rotate="rotatePreview"

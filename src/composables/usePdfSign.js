@@ -5,8 +5,8 @@ import { getPageView, toUserSpace } from '@/utils/pageGeometry'
 export function usePdfSign() {
   // Placement x/y/width are fractions of the page as the reader sees it, with y measured from the top.
   async function signPdf(file, placements) {
-    if (!file) throw new Error('Belum ada file PDF.')
-    if (!placements.length) throw new Error('Tambahkan tanda tangan di halaman terlebih dahulu.')
+    if (!file) throw new Error('No PDF file selected.')
+    if (!placements.length) throw new Error('Add a signature to a page first.')
 
     const pdf = await PDFDocument.load(await readFileAsArrayBuffer(file))
     const pages = pdf.getPages()

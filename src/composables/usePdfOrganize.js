@@ -8,12 +8,12 @@ import { readFileAsArrayBuffer } from '@/utils/file'
  */
 export function usePdfOrganize() {
   async function organizePdf(file, pageEntries, onProgress) {
-    if (!file) throw new Error('Belum ada file PDF untuk diatur.')
+    if (!file) throw new Error('No PDF file to organize yet.')
 
     const source = await PDFDocument.load(await readFileAsArrayBuffer(file))
     const activeEntries = pageEntries.filter((entry) => !entry.deleted)
     if (!activeEntries.length)
-      throw new Error('Pertahankan setidaknya satu halaman untuk disimpan.')
+      throw new Error('Keep at least one page to save.')
 
     const output = await PDFDocument.create()
     const copiedPages = await output.copyPages(

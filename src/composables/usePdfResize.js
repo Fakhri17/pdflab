@@ -28,7 +28,7 @@ function anchorFor(rotation, ox, oy, boxWidth, boxHeight, scale) {
 
 export function usePdfResize() {
   async function resizePdf(file, { size, orientation, margin }, onProgress) {
-    if (!file) throw new Error('Belum ada file PDF.')
+    if (!file) throw new Error('No PDF file selected.')
     const source = await PDFDocument.load(await readFileAsArrayBuffer(file))
     const output = await PDFDocument.create()
     const sourcePages = source.getPages()
@@ -46,7 +46,7 @@ export function usePdfResize() {
       const target = getTargetSize(size, orientation, view.width, view.height)
       const usableWidth = target.width - gap * 2
       const usableHeight = target.height - gap * 2
-      if (usableWidth <= 0 || usableHeight <= 0) throw new Error('Margin terlalu besar.')
+      if (usableWidth <= 0 || usableHeight <= 0) throw new Error('Margin is too large.')
 
       const scale = Math.min(usableWidth / view.width, usableHeight / view.height)
       const ox = (target.width - view.width * scale) / 2

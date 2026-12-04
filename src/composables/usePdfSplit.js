@@ -3,24 +3,24 @@ import { readFileAsArrayBuffer } from '@/utils/file'
 
 export function parsePageRanges(input, pageCount) {
   const value = input.trim()
-  if (!value) throw new Error('Masukkan range halaman terlebih dahulu.')
+  if (!value) throw new Error('Enter a page range first.')
 
   const pages = new Set()
   for (const rawPart of value.split(',')) {
     const part = rawPart.trim()
     if (!part) continue
     const match = part.match(/^(\d+)\s*(?:-\s*(\d+))?$/)
-    if (!match) throw new Error(`Format range “${part}” tidak valid.`)
+    if (!match) throw new Error(`Range format “${part}” is not valid.`)
 
     const start = Number(match[1])
     const end = Number(match[2] || match[1])
     if (start < 1 || end < start || end > pageCount) {
-      throw new Error(`Range harus berada di antara 1 dan ${pageCount}.`)
+      throw new Error(`Range must be between 1 and ${pageCount}.`)
     }
     for (let page = start; page <= end; page += 1) pages.add(page)
   }
 
-  if (!pages.size) throw new Error('Masukkan setidaknya satu halaman.')
+  if (!pages.size) throw new Error('Enter at least one page.')
   return [...pages].sort((a, b) => a - b)
 }
 

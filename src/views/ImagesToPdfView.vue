@@ -14,6 +14,7 @@ import UploadZone from '@/components/shared/UploadZone.vue'
 import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
 import { useImagesToPdfStore } from '@/stores/useImagesToPdfStore'
+import { pluralize } from '@/utils/format'
 
 const store = useImagesToPdfStore()
 
@@ -72,14 +73,14 @@ function rotateImage(id) {
           Images to PDF<span class="text-accent">.</span>
         </h1>
         <p class="mt-4 text-base leading-7 text-muted">
-          Ubah foto JPG atau PNG jadi satu file PDF.
+          Turn JPG or PNG photos into a single PDF.
         </p>
       </section>
       <section class="mx-auto mt-10 max-w-3xl">
         <UploadZone
           accept="image/png,image/jpeg,.png,.jpg,.jpeg"
-          upload-label="Pilih gambar"
-          drop-label="Taruh gambar di sini"
+          upload-label="Choose images"
+          drop-label="Drop images here"
           @files="handleFiles"
         />
         <div
@@ -104,7 +105,7 @@ function rotateImage(id) {
             <span class="mr-2 font-display text-2xl leading-none">Images to PDF</span
             ><label
               class="inline-flex cursor-pointer items-center gap-2 rounded-md border border-line bg-sheet px-3 py-2 text-sm font-medium text-ink/80 transition hover:border-muted/40 hover:text-ink"
-              ><Plus :size="17" /> Tambah gambar<input
+              ><Plus :size="17" /> Add images<input
                 type="file"
                 accept="image/png,image/jpeg,.png,.jpg,.jpeg"
                 multiple
@@ -112,13 +113,13 @@ function rotateImage(id) {
                 @change="handleFiles($event.target.files)" /></label
             ><button
               class="inline-flex items-center gap-2 rounded-md border border-line bg-sheet px-3 py-2 text-sm font-medium text-ink/80"
-              title="Putar semua gambar"
+              title="Rotate all images"
               @click="store.rotateAll"
             >
-              <RotateCw :size="17" /> Putar semua</button
+              <RotateCw :size="17" /> Rotate all</button
             ><button
               class="rounded-md border border-line p-2 text-muted transition hover:border-accent/40 hover:bg-accent/10 hover:text-accent"
-              title="Hapus semua gambar"
+              title="Remove all images"
               @click="store.reset"
             >
               <Trash2 :size="18" />
@@ -126,7 +127,7 @@ function rotateImage(id) {
           </div>
           <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
             <label class="flex items-center gap-2 text-sm text-ink/75"
-              >Ukuran halaman<select
+              >Page size<select
                 v-model="store.pageSize"
                 class="h-10 rounded-md border border-line bg-sheet px-3 text-sm font-medium text-ink/80 outline-none focus:border-ink"
               >
@@ -137,17 +138,17 @@ function rotateImage(id) {
             <label
               v-if="store.pageSize === 'a4'"
               class="flex items-center gap-2 text-sm text-ink/75"
-              >Orientasi<select
+              >Orientation<select
                 v-model="store.orientation"
                 class="h-10 rounded-md border border-line bg-sheet px-3 text-sm font-medium text-ink/80 outline-none focus:border-ink"
               >
-                <option value="auto">Auto per gambar</option>
+                <option value="auto">Auto per image</option>
                 <option value="portrait">Portrait</option>
                 <option value="landscape">Landscape</option>
               </select></label
             >
             <label class="flex items-center gap-2 text-sm text-ink/75"
-              >Nama hasil<input
+              >Output name<input
                 :value="store.outputName.replace(/\.pdf$/i, '')"
                 class="h-10 w-36 rounded-md border border-line px-3 text-sm font-medium outline-none focus:border-ink"
                 @change="store.setOutputName($event.target.value)"
@@ -159,9 +160,9 @@ function rotateImage(id) {
             >
               <Loader
                 v-if="store.isProcessing"
-                label="Membuat PDF..."
+                label="Creating PDF..."
                 class="text-paper"
-              /><template v-else>Buat PDF <ArrowRight :size="17" /></template>
+              /><template v-else>Create PDF <ArrowRight :size="17" /></template>
             </button>
           </div>
         </div>
@@ -170,7 +171,7 @@ function rotateImage(id) {
         v-if="store.isProcessing"
         class="mx-auto mt-4 max-w-4xl px-4"
         :value="store.processProgress"
-        label="Membuat PDF..."
+        label="Creating PDF..."
       />
       <section
         class="relative min-h-[62vh] bg-line/25 px-4 py-8 sm:px-6 lg:px-8"
@@ -185,7 +186,7 @@ function rotateImage(id) {
         >
           <div>
             <UploadCloud :size="36" class="mx-auto mb-3" />
-            <p class="font-semibold">Lepaskan gambar untuk menambah file</p>
+            <p class="font-semibold">Drop images to add them</p>
           </div>
         </div>
         <div class="mx-auto max-w-6xl">
@@ -209,13 +210,13 @@ function rotateImage(id) {
                 <div class="absolute right-3 top-3 z-10 flex gap-1">
                   <button
                     class="rounded-md bg-sheet/95 p-1.5 text-muted hover:bg-line/50 hover:text-ink"
-                    title="Putar gambar 90 derajat"
+                    title="Rotate image 90°"
                     @click="rotateImage(file.id)"
                   >
                     <RotateCw :size="16" /></button
                   ><button
                     class="rounded-md bg-sheet/95 p-1.5 text-muted hover:bg-accent/10 hover:text-accent"
-                    title="Hapus gambar"
+                    title="Remove image"
                     @click="store.removeFile(file.id)"
                   >
                     <Trash2 :size="16" />
@@ -224,7 +225,7 @@ function rotateImage(id) {
                 <div
                   class="drag-handle flex h-64 cursor-grab items-center justify-center bg-line/30 p-4 active:cursor-grabbing"
                 >
-                  <Loader v-if="file.status === 'loading'" label="Membaca gambar..." />
+                  <Loader v-if="file.status === 'loading'" label="Reading image..." />
                   <div
                     v-else-if="file.status === 'error'"
                     class="flex max-w-[80%] items-center gap-2 text-center text-sm text-accent"
@@ -259,7 +260,7 @@ function rotateImage(id) {
             ><template #footer
               ><label
                 class="grid min-h-80 cursor-pointer place-items-center rounded-md border border-dashed border-muted/40 bg-sheet/40 px-5 text-center text-sm font-medium text-accent transition hover:border-ink hover:bg-sheet/70"
-                ><span><UploadCloud :size="28" class="mx-auto mb-3" />Tambah gambar</span
+                ><span><UploadCloud :size="28" class="mx-auto mb-3" />Add images</span
                 ><input
                   type="file"
                   accept="image/png,image/jpeg,.png,.jpg,.jpeg"
@@ -268,7 +269,7 @@ function rotateImage(id) {
                   @change="handleFiles($event.target.files)" /></label></template
           ></Draggable>
           <p class="mt-7 text-center text-sm text-muted">
-            Seret untuk mengatur urutan.
+            Drag to reorder.
           </p>
         </div>
       </section>
@@ -281,7 +282,7 @@ function rotateImage(id) {
         <p>{{ store.error }}</p>
       </div>
       <p class="mx-auto mt-4 max-w-4xl px-4 text-center text-sm text-muted">
-        {{ readyCount }} gambar · {{ readyCount }} halaman
+        {{ pluralize(readyCount, 'image') }} · {{ pluralize(readyCount, 'page') }}
       </p>
     </template>
   </main>

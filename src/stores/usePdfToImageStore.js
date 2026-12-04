@@ -50,7 +50,7 @@ export const usePdfToImageStore = defineStore('pdf-to-image', () => {
 
   async function process() {
     if (!canProcess.value) {
-      error.value = 'Rentang halaman tidak valid.'
+      error.value = 'Page range is not valid.'
       return
     }
     error.value = ''

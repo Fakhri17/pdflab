@@ -1,7 +1,7 @@
 <!-- eslint-disable vue/multi-word-component-names -->
 <script setup>
 defineProps({
-  label: { type: String, default: 'Memproses...' },
+  label: { type: String, default: 'Processing...' },
 })
 </script>
 

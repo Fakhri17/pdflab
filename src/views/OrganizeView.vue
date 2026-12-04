@@ -17,13 +17,14 @@ import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
 import PdfPreviewModal from '@/components/shared/PdfPreviewModal.vue'
 import { useOrganizeStore } from '@/stores/useOrganizeStore'
+import { pluralize } from '@/utils/format'
 
 const store = useOrganizeStore()
 
 onUnmounted(() => {
   store.reset()
 })
-const pageLabel = computed(() => `${store.activePageCount} dari ${store.pageCount} halaman aktif`)
+const pageLabel = computed(() => `${store.activePageCount} of ${pluralize(store.pageCount, 'page')} active`)
 const previewOpen = ref(false)
 const previewPage = ref(null)
 
@@ -60,7 +61,7 @@ function handleFiles(fileList, input) {
           Organize PDF<span class="text-accent">.</span>
         </h1>
         <p class="mt-4 text-base leading-7 text-muted">
-          Putar, hapus, atau pindahkan halaman sesukamu.
+          Rotate, delete, or rearrange pages however you like.
         </p>
       </section>
 
@@ -89,7 +90,7 @@ function handleFiles(fileList, input) {
             <label
               class="inline-flex cursor-pointer items-center gap-2 rounded-md border border-line bg-sheet px-3 py-2 text-sm font-medium text-ink/80 transition hover:border-muted/40 hover:text-ink"
             >
-              <Plus :size="17" /> Ganti PDF
+              <Plus :size="17" /> Change PDF
               <input
                 type="file"
                 accept="application/pdf,.pdf"
@@ -99,7 +100,7 @@ function handleFiles(fileList, input) {
             </label>
             <button
               class="rounded-md border border-line p-2 text-muted transition hover:border-accent/40 hover:bg-accent/10 hover:text-accent"
-              title="Hapus file"
+              title="Remove file"
               @click="store.reset"
             >
               <Trash2 :size="18" />
@@ -121,7 +122,7 @@ function handleFiles(fileList, input) {
               <RotateCcw :size="17" /> Reset
             </button>
             <label class="hidden items-center gap-2 text-sm text-ink/75 2xl:flex">
-              Nama hasil
+              Output name
               <input
                 :value="store.outputName.replace(/\.pdf$/i, '')"
                 class="h-10 w-48 rounded-md border border-line px-3 text-sm font-medium outline-none focus:border-ink"
@@ -133,8 +134,8 @@ function handleFiles(fileList, input) {
               class="inline-flex min-w-44 items-center justify-center gap-2 rounded-md bg-ink px-5 py-2.5 text-sm font-semibold text-paper transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
               @click="store.processOrganize"
             >
-              <Loader v-if="store.isProcessing" label="Menyimpan..." class="text-paper" />
-              <template v-else>Simpan PDF <ArrowRight :size="17" /></template>
+              <Loader v-if="store.isProcessing" label="Saving..." class="text-paper" />
+              <template v-else>Save PDF <ArrowRight :size="17" /></template>
             </button>
           </div>
         </div>
@@ -144,13 +145,13 @@ function handleFiles(fileList, input) {
         v-if="store.isLoading"
         class="mx-auto mt-4 max-w-4xl px-4"
         :value="store.renderProgress"
-        label="Menyiapkan preview PDF..."
+        label="Preparing PDF preview..."
       />
 
       <section class="min-h-[62vh] bg-line/25 px-4 py-8 sm:px-6 lg:px-8">
         <div class="mx-auto max-w-[1600px]">
           <div class="mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-            <p class="text-sm text-muted">Seret untuk mengatur urutan.</p>
+            <p class="text-sm text-muted">Drag to reorder.</p>
             <span
               class="font-mono text-sm text-muted"
               >{{ pageLabel }}</span
@@ -181,7 +182,7 @@ function handleFiles(fileList, input) {
                 >
                   <button
                     class="rounded-md bg-sheet/95 p-1.5 text-muted transition hover:bg-line/50 hover:text-ink"
-                    title="Lihat preview lebih jelas"
+                    title="View larger preview"
                     @mousedown.stop
                     @click.stop="openPreview(page)"
                   >
@@ -189,14 +190,14 @@ function handleFiles(fileList, input) {
                   </button>
                   <button
                     class="rounded-md bg-sheet/95 p-1.5 text-muted transition hover:bg-line/50 hover:text-ink"
-                    title="Putar 90 derajat"
+                    title="Rotate 90°"
                     @click="store.rotatePage(page.id)"
                   >
                     <RotateCw :size="16" />
                   </button>
                   <button
                     class="rounded-md bg-sheet/95 p-1.5 text-muted transition hover:bg-emerald-50 hover:text-emerald-700"
-                    :title="page.deleted ? 'Pulihkan halaman' : 'Hapus halaman'"
+                    :title="page.deleted ? 'Restore page' : 'Delete page'"
                     @click="store.toggleDeleted(page.id)"
                   >
                     <Undo2 v-if="page.deleted" :size="16" /><Trash2 v-else :size="16" />
@@ -207,19 +208,19 @@ function handleFiles(fileList, input) {
                 >
                   <img
                     :src="page.image"
-                    :alt="`Preview halaman ${page.number}`"
+                    :alt="`Preview of page ${page.number}`"
                     class="max-h-full max-w-full object-contain transition-transform duration-200"
                     :style="{ transform: `rotate(${page.rotation}deg)` }"
                   />
                   <span
                     v-if="page.deleted"
                     class="absolute inset-x-3 bottom-3 rounded-md bg-ink/80 px-2 py-1 text-center text-[11px] font-semibold text-paper"
-                    >Dihapus</span
+                    >Deleted</span
                   >
                 </div>
                 <div class="flex items-center justify-between border-t border-line p-3">
                   <span class="text-xs font-semibold text-muted"
-                    >Halaman {{ page.number }}</span
+                    >Page {{ page.number }}</span
                   >
                   <GripVertical :size="17" class="drag-handle cursor-grab text-muted" />
                 </div>
@@ -228,7 +229,7 @@ function handleFiles(fileList, input) {
           </Draggable>
 
           <p v-if="store.deletedPages.length" class="mt-5 text-center text-sm text-muted">
-            {{ store.deletedPages.length }} halaman akan dihapus.
+            {{ pluralize(store.deletedPages.length, 'page') }} will be deleted.
           </p>
           <p v-if="store.warning" class="mt-3 text-center text-xs text-amber-600">
             {{ store.warning }}
@@ -248,7 +249,7 @@ function handleFiles(fileList, input) {
         v-if="store.isProcessing"
         class="mx-auto mt-4 max-w-4xl px-4"
         :value="store.processProgress"
-        label="Membuat PDF baru..."
+        label="Creating new PDF..."
       />
     </template>
   </main>
@@ -258,8 +259,8 @@ function handleFiles(fileList, input) {
     :page="previewPage?.number || 1"
     :rotation="previewPage?.rotation || 0"
     :can-delete="!previewPage?.deleted"
-    :title="previewPage ? `Halaman ${previewPage.number}` : 'Preview PDF'"
-    delete-label="Hapus halaman"
+    :title="previewPage ? `Page ${previewPage.number}` : 'Preview PDF'"
+    delete-label="Delete page"
     @close="closePreview"
     @page-change="handlePreviewPageChange"
     @rotate="rotatePreview"

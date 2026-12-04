@@ -2,7 +2,7 @@
 import { FileText, Trash2 } from '@lucide/vue'
 import Loader from '@/components/shared/Loader.vue'
 import PagePreview from './PagePreview.vue'
-import { formatFileSize } from '@/utils/format'
+import { formatFileSize, pluralize } from '@/utils/format'
 
 defineProps({ file: { type: Object, required: true } })
 const emit = defineEmits(['remove', 'update-range'])
@@ -18,13 +18,13 @@ const emit = defineEmits(['remove', 'update-range'])
         <div class="min-w-0">
           <h3 class="truncate font-semibold text-ink">{{ file.name }}</h3>
           <p class="mt-1 text-xs text-muted">
-            {{ file.pageCount || '—' }} halaman · {{ formatFileSize(file.size) }}
+            {{ file.pageCount ? pluralize(file.pageCount, 'page') : '— pages' }} · {{ formatFileSize(file.size) }}
           </p>
         </div>
       </div>
       <button
         class="rounded-md p-2 text-muted transition hover:bg-accent/10 hover:text-accent"
-        title="Hapus file"
+        title="Remove file"
         @click="emit('remove')"
       >
         <Trash2 :size="18" />
@@ -55,17 +55,17 @@ const emit = defineEmits(['remove', 'update-range'])
       </div>
       <div v-else class="rounded-md bg-line/20 p-4">
         <label :for="`range-${file.id}`" class="block text-sm font-semibold text-ink"
-          >Halaman yang ingin dipisahkan</label
+          >Pages to split</label
         >
         <p class="mt-1 text-xs text-muted">
-          Pisahkan beberapa bagian dengan koma, contoh:
+          Separate ranges with commas, e.g.
           <code class="rounded bg-sheet px-1">1-3, 4-6</code>
         </p>
         <input
           :id="`range-${file.id}`"
           :value="file.rangeText"
           class="mt-3 w-full rounded-md border border-line bg-sheet px-3 py-2.5 text-sm outline-none ring-ink transition focus:ring-2"
-          placeholder="Contoh: 1-3, 4-6"
+          placeholder="e.g. 1-3, 4-6"
           @input="emit('update-range', $event.target.value)"
         />
       </div>

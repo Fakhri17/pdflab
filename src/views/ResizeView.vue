@@ -6,11 +6,12 @@ import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
 import { PAPER_SIZES } from '@/composables/usePdfResize'
 import { useResizeStore } from '@/stores/useResizeStore'
+import { pluralize } from '@/utils/format'
 
 const store = useResizeStore()
 const sizes = Object.entries(PAPER_SIZES)
 const orientations = [
-  { value: 'auto', label: 'Otomatis' },
+  { value: 'auto', label: 'Auto' },
   { value: 'portrait', label: 'Portrait' },
   { value: 'landscape', label: 'Landscape' },
 ]
@@ -26,7 +27,7 @@ onUnmounted(store.reset)
           Resize PDF<span class="text-accent">.</span>
         </h1>
         <p class="mt-4 text-base leading-7 text-muted">
-          Samakan semua halaman ke ukuran kertas A4, Letter, dan lainnya.
+          Make every page A4, Letter, or another paper size.
         </p>
         <div class="mt-10"><UploadZone :multiple="false" @files="store.addFile" /></div>
         <div
@@ -47,7 +48,7 @@ onUnmounted(store.reset)
             <h1 class="font-display text-4xl leading-none">Resize PDF</h1>
             <p class="mt-2 truncate font-mono text-xs text-muted">
               {{ store.file.name }}<template v-if="store.pageCount">
-                · {{ store.pageCount }} halaman</template
+                · {{ pluralize(store.pageCount, 'page') }}</template
               >
             </p>
           </div>
@@ -56,12 +57,12 @@ onUnmounted(store.reset)
             :disabled="store.isProcessing"
             @click="store.reset"
           >
-            <RotateCcw :size="16" /> Ganti PDF
+            <RotateCcw :size="16" /> Change PDF
           </button>
         </div>
 
         <div v-if="store.isLoading" class="rounded-md border border-line bg-sheet p-10">
-          <Loader label="Membaca PDF..." />
+          <Loader label="Reading PDF..." />
         </div>
         <div v-else class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <section
@@ -77,19 +78,19 @@ onUnmounted(store.reset)
             >
               <img
                 :src="store.preview"
-                alt="Preview halaman pertama"
+                alt="First page preview"
                 class="max-h-full max-w-full border border-line object-contain"
               />
             </div>
             <p class="font-mono text-xs text-muted">
-              Halaman 1 di {{ PAPER_SIZES[store.options.size].label }}
+              Page 1 on {{ PAPER_SIZES[store.options.size].label }}
               {{ store.target.width > store.target.height ? 'landscape' : 'portrait' }}
             </p>
           </section>
 
           <section class="space-y-6 rounded-md border border-line bg-sheet p-5 sm:p-6">
             <fieldset>
-              <legend class="mb-2 text-sm font-medium text-ink/80">Ukuran kertas</legend>
+              <legend class="mb-2 text-sm font-medium text-ink/80">Paper size</legend>
               <div class="grid grid-cols-4 gap-2">
                 <button
                   v-for="[key, paper] in sizes"
@@ -108,7 +109,7 @@ onUnmounted(store.reset)
             </fieldset>
 
             <fieldset>
-              <legend class="mb-2 text-sm font-medium text-ink/80">Orientasi</legend>
+              <legend class="mb-2 text-sm font-medium text-ink/80">Orientation</legend>
               <div class="grid grid-cols-3 gap-2">
                 <button
                   v-for="orientation in orientations"
@@ -125,7 +126,7 @@ onUnmounted(store.reset)
                 </button>
               </div>
               <p v-if="store.options.orientation === 'auto'" class="mt-2 text-xs text-muted">
-                Ikut arah tiap halaman aslinya.
+                Follows the orientation of each original page.
               </p>
             </fieldset>
 
@@ -141,14 +142,14 @@ onUnmounted(store.reset)
             </label>
 
             <p class="text-xs leading-5 text-muted">
-              Isi halaman diperkecil atau diperbesar supaya pas. Link dan isian form di PDF asli
-              tidak ikut terbawa.
+              Page content is scaled down or up to fit. Links and form fields from the original PDF
+              are not carried over.
             </p>
 
             <ProgressBar
               v-if="store.isProcessing"
               :value="store.progress"
-              label="Mengubah ukuran..."
+              label="Resizing..."
             />
             <div
               v-if="store.error"
@@ -164,7 +165,7 @@ onUnmounted(store.reset)
               @click="store.process"
             >
               <Download :size="18" />
-              {{ store.isProcessing ? 'Memproses...' : 'Download PDF' }}
+              {{ store.isProcessing ? 'Processing...' : 'Download PDF' }}
             </button>
           </section>
         </div>

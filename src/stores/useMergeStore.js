@@ -26,12 +26,12 @@ export const useMergeStore = defineStore('merge', () => {
 
   function getPdfErrorMessage(caught) {
     const message = caught?.message || ''
-    if (/worker/i.test(message)) return 'PDF renderer gagal dimuat. Refresh halaman lalu coba lagi.'
+    if (/worker/i.test(message)) return 'PDF renderer failed to load. Refresh the page and try again.'
     if (/password|encrypted/i.test(message))
-      return 'PDF ini diproteksi password dan tidak dapat diproses.'
+      return 'This PDF is password-protected and cannot be processed.'
     if (/invalid|corrupt|format/i.test(message))
-      return 'File PDF corrupt atau formatnya tidak valid.'
-    return 'File tidak dapat dibaca. Pastikan PDF tidak corrupt atau diproteksi password.'
+      return 'The PDF file is corrupt or its format is not valid.'
+    return 'Could not read the file. Make sure the PDF is not corrupt or password-protected.'
   }
 
   async function addFiles(fileList) {
@@ -42,8 +42,8 @@ export const useMergeStore = defineStore('merge', () => {
     )
     const oversized = incoming.find((file) => file.size > MAX_FILE_SIZE)
     if (invalid)
-      error.value = `${invalid.name} bukan file PDF. Hanya file .pdf yang dapat diproses.`
-    else if (oversized) error.value = `${oversized.name} melebihi batas ukuran maksimal 20 MB.`
+      error.value = `${invalid.name} is not a PDF. Only .pdf files are supported.`
+    else if (oversized) error.value = `${oversized.name} exceeds the 20 MB size limit.`
 
     for (const file of incoming.filter(
       (item) =>
@@ -59,12 +59,12 @@ export const useMergeStore = defineStore('merge', () => {
         progress: 0,
         pageCount: 0,
         thumbnail: '',
-        label: 'Membaca file...',
+        label: 'Reading file...',
         error: '',
         rotation: 0,
         warning:
           file.size > LARGE_FILE_SIZE
-            ? 'File besar. Preview dan merge mungkin membutuhkan waktu lebih lama.'
+            ? 'Large file. Preview and merge may take longer.'
             : '',
       })
       files.value.push(entry)
@@ -76,8 +76,8 @@ export const useMergeStore = defineStore('merge', () => {
             entry.label = `Merender preview... ${Math.round(entry.progress)}%`
           },
           (phase, pageCount) => {
-            if (phase === 'reading') entry.label = 'Membaca file...'
-            if (phase === 'parsing') entry.label = 'Memuat dokumen...'
+            if (phase === 'reading') entry.label = 'Reading file...'
+            if (phase === 'parsing') entry.label = 'Loading document...'
             if (phase === 'rendering') entry.pageCount = pageCount
           },
         )

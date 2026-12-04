@@ -51,7 +51,7 @@ function applyValue(field, value) {
 }
 
 async function loadPdf(file) {
-  if (!file) throw new Error('Belum ada file PDF.')
+  if (!file) throw new Error('No PDF file selected.')
   return PDFDocument.load(await readFileAsArrayBuffer(file))
 }
 
@@ -75,12 +75,12 @@ export function usePdfForm() {
     } catch (caught) {
       const message = caught?.message || ''
       if (/WinAnsi|cannot encode/i.test(message)) {
-        throw new Error('Ada karakter yang tidak didukung font form, misalnya emoji atau huruf non-Latin.', {
+        throw new Error('Some characters are not supported by the form font, such as emoji or non-Latin letters.', {
           cause: caught,
         })
       }
       if (/maxLength|max length/i.test(message)) {
-        throw new Error('Ada isian yang melebihi batas panjang karakter.', { cause: caught })
+        throw new Error('Some fields exceed their character limit.', { cause: caught })
       }
       throw caught
     }
