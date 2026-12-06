@@ -22,6 +22,7 @@ import Loader from '@/components/shared/Loader.vue'
 import PdfPreviewModal from '@/components/shared/PdfPreviewModal.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
 import UploadZone from '@/components/shared/UploadZone.vue'
+import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import { COMPRESS_LEVELS, useCompressStore } from '@/stores/useCompressStore'
 import { pluralize } from '@/utils/format'
 
@@ -78,7 +79,7 @@ function handleDrop(event) {
 </script>
 
 <template>
-  <main
+  <div
     class="min-h-[70vh]"
     @dragenter.prevent="isDraggingFiles = true"
     @dragover.prevent
@@ -99,6 +100,7 @@ function handleDrop(event) {
             <AlertCircle :size="19" class="mt-0.5 shrink-0" /> {{ store.error }}
           </div>
         </section>
+        <ToolSeoSection tool="compress" />
       </section>
     </template>
 
@@ -234,7 +236,7 @@ function handleDrop(event) {
         <div v-if="store.error" class="mt-5 flex items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-sm text-accent" role="alert"><AlertCircle :size="19" class="mt-0.5 shrink-0" /> {{ store.error }}</div>
       </section>
     </template>
-  </main>
+  </div>
   <PdfPreviewModal
     :open="!!previewEntry"
     :file="previewFile"

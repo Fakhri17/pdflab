@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { applyRouteSeo } from '@/seo/head'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -8,94 +9,103 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: () => import('@/views/HomeView.vue'),
-      meta: { title: 'PDFLAB' },
+      meta: { seoKey: 'home' },
     },
     {
       path: '/split',
       name: 'split',
       component: () => import('@/views/SplitView.vue'),
-      meta: { title: 'Split PDF' },
+      meta: { seoKey: 'split' },
     },
     {
       path: '/merge',
       name: 'merge',
       component: () => import('@/views/MergeView.vue'),
-      meta: { title: 'Merge PDF' },
+      meta: { seoKey: 'merge' },
     },
     {
       path: '/organize',
       name: 'organize',
       component: () => import('@/views/OrganizeView.vue'),
-      meta: { title: 'Organize PDF' },
+      meta: { seoKey: 'organize' },
     },
     {
       path: '/images-to-pdf',
       name: 'images-to-pdf',
       component: () => import('@/views/ImagesToPdfView.vue'),
-      meta: { title: 'Images to PDF' },
+      meta: { seoKey: 'images-to-pdf' },
     },
     {
       path: '/watermark',
       name: 'watermark',
       component: () => import('@/views/WatermarkView.vue'),
-      meta: { title: 'Add Watermark' },
+      meta: { seoKey: 'watermark' },
     },
     {
       path: '/compress',
       name: 'compress',
       component: () => import('@/views/CompressView.vue'),
-      meta: { title: 'Compress PDF' },
+      meta: { seoKey: 'compress' },
     },
     {
       path: '/pdf-to-image',
       name: 'pdf-to-image',
       component: () => import('@/views/PdfToImageView.vue'),
-      meta: { title: 'PDF to Image' },
+      meta: { seoKey: 'pdf-to-image' },
     },
     {
       path: '/page-numbers',
       name: 'page-numbers',
       component: () => import('@/views/PageNumbersView.vue'),
-      meta: { title: 'Page Numbers' },
+      meta: { seoKey: 'page-numbers' },
     },
     {
       path: '/extract-text',
       name: 'extract-text',
       component: () => import('@/views/ExtractTextView.vue'),
-      meta: { title: 'Extract Text' },
+      meta: { seoKey: 'extract-text' },
     },
     {
       path: '/metadata',
       name: 'metadata',
       component: () => import('@/views/MetadataView.vue'),
-      meta: { title: 'Edit Metadata' },
+      meta: { seoKey: 'metadata' },
     },
     {
       path: '/sign',
       name: 'sign',
       component: () => import('@/views/SignView.vue'),
-      meta: { title: 'Sign PDF' },
+      meta: { seoKey: 'sign' },
     },
     {
       path: '/crop',
       name: 'crop',
       component: () => import('@/views/CropView.vue'),
-      meta: { title: 'Crop PDF' },
+      meta: { seoKey: 'crop' },
     },
     {
       path: '/resize',
       name: 'resize',
       component: () => import('@/views/ResizeView.vue'),
-      meta: { title: 'Resize PDF' },
+      meta: { seoKey: 'resize' },
     },
     {
       path: '/forms',
       name: 'forms',
       component: () => import('@/views/FormView.vue'),
-      meta: { title: 'Fill Form' },
+      meta: { seoKey: 'forms' },
     },
-    { path: '/:pathMatch(.*)*', redirect: '/split' },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('@/views/NotFoundView.vue'),
+      meta: { seoKey: 'not-found' },
+    },
   ],
+})
+
+router.afterEach((to) => {
+  applyRouteSeo(to.meta.seoKey || 'home')
 })
 
 export default router

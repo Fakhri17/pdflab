@@ -2,6 +2,7 @@
 import { onUnmounted } from 'vue'
 import { AlertCircle, Download, RotateCcw } from '@lucide/vue'
 import UploadZone from '@/components/shared/UploadZone.vue'
+import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
 import { usePdfToImageStore } from '@/stores/usePdfToImageStore'
@@ -22,7 +23,7 @@ onUnmounted(store.reset)
 </script>
 
 <template>
-  <main :class="store.hasFile ? 'pb-10' : 'mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8'">
+  <div :class="store.hasFile ? 'pb-10' : 'mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8'">
     <template v-if="!store.hasFile">
       <section class="mx-auto max-w-3xl">
         <h1 class="font-display text-5xl leading-none tracking-tight sm:text-6xl">
@@ -41,6 +42,7 @@ onUnmounted(store.reset)
           <p>{{ store.error }}</p>
         </div>
       </section>
+      <ToolSeoSection tool="pdf-to-image" />
     </template>
 
     <template v-else>
@@ -158,5 +160,5 @@ onUnmounted(store.reset)
         </div>
       </div>
     </template>
-  </main>
+  </div>
 </template>

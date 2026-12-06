@@ -8,12 +8,12 @@ import {
   Type,
 } from '@lucide/vue'
 import UploadZone from '@/components/shared/UploadZone.vue'
+import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
 import { useWatermarkStore } from '@/stores/useWatermarkStore'
 
 const store = useWatermarkStore()
-const previewTiles = Array.from({ length: 12 }, (_, index) => index)
 function handlePdf(files) {
   store.addFile(files)
 }
@@ -28,7 +28,7 @@ onUnmounted(clear)
 </script>
 
 <template>
-  <main :class="store.hasFile ? 'pb-10' : 'mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8'">
+  <div :class="store.hasFile ? 'pb-10' : 'mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8'">
     <template v-if="!store.hasFile">
       <section class="mx-auto max-w-3xl">
         <h1 class="font-display text-5xl leading-none tracking-tight sm:text-6xl">
@@ -47,6 +47,7 @@ onUnmounted(clear)
           <p>{{ store.error }}</p>
         </div>
       </section>
+      <ToolSeoSection tool="watermark" />
     </template>
 
     <template v-else>
@@ -76,59 +77,6 @@ onUnmounted(clear)
                 alt="First page preview"
                 class="block max-h-[900px] max-w-full object-contain"
               />
-              <div v-if="false" class="hidden">
-                <template v-if="store.options.type === 'text'">
-                  <div
-                    v-if="store.options.tile"
-                    class="absolute inset-0 grid grid-cols-3 grid-rows-4 place-items-center gap-3 overflow-hidden"
-                  >
-                    <span
-                      v-for="tile in previewTiles"
-                      :key="tile"
-                      class="whitespace-nowrap font-semibold"
-                      :style="{
-                        color: store.options.color,
-                        opacity: store.options.opacity / 100,
-                        fontFamily: store.options.fontFamily,
-                        fontWeight: store.options.fontStyle === 'bold' ? '700' : '400',
-                        fontStyle: store.options.fontStyle === 'italic' ? 'italic' : 'normal',
-                        transform: `rotate(${store.options.rotation}deg)`,
-                      }"
-                      >{{ store.options.text || 'WATERMARK' }}</span
-                    >
-                  </div>
-                  <span
-                    v-else
-                    class="absolute left-0 top-0 max-w-[80%] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center"
-                    :style="{
-                      left: `${store.options.x}%`,
-                      top: `${store.options.y}%`,
-                      color: store.options.color,
-                      opacity: store.options.opacity / 100,
-                      fontFamily: store.options.fontFamily,
-                      fontWeight: store.options.fontStyle === 'bold' ? '700' : '400',
-                      fontStyle: store.options.fontStyle === 'italic' ? 'italic' : 'normal',
-                      fontSize: `${Math.max(8, store.options.fontSize * previewScale)}px`,
-                      letterSpacing: `${store.options.characterSpacing * previewScale}px`,
-                      transform: `rotate(${store.options.rotation}deg)`,
-                    }"
-                    >{{ store.options.text || 'WATERMARK' }}</span
-                  >
-                </template>
-                <img
-                  v-else-if="store.imagePreview"
-                  :src="store.imagePreview"
-                  alt="Watermark image preview"
-                  class="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 object-contain"
-                  :style="{
-                    left: `${store.options.x}%`,
-                    top: `${store.options.y}%`,
-                    width: `${store.options.imageScale}%`,
-                    opacity: store.options.opacity / 100,
-                    transform: `rotate(${store.options.imageRotation}deg)`,
-                  }"
-                />
-              </div>
             </div>
             <p v-if="store.previewError" class="mt-3 max-w-lg text-center text-xs text-amber-700">
               Could not update the watermark preview: {{ store.previewError }}
@@ -246,7 +194,7 @@ onUnmounted(clear)
                   type="checkbox"
                   class="size-4 accent-ink"
                 />
-                Tile / ulangi watermark</label
+                Repeat watermark (tile)</label
               >
               <label v-if="store.options.tile" class="block text-sm font-semibold text-ink/80"
                 >Tile spacing (pt)<input
@@ -352,5 +300,5 @@ onUnmounted(clear)
         </div>
       </div>
     </template>
-  </main>
+  </div>
 </template>

@@ -9,6 +9,7 @@ import {
   UploadCloud,
 } from '@lucide/vue'
 import UploadZone from '@/components/shared/UploadZone.vue'
+import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
 import PdfPreviewModal from '@/components/shared/PdfPreviewModal.vue'
@@ -108,7 +109,7 @@ function handlePreviewDrop(event) {
 </script>
 
 <template>
-  <main :class="store.hasFiles ? 'pb-10' : 'mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8'">
+  <div :class="store.hasFiles ? 'pb-10' : 'mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8'">
     <template v-if="!store.hasFiles">
       <section class="mx-auto max-w-3xl">
         <h1 class="font-display text-5xl leading-none tracking-tight sm:text-6xl">
@@ -130,6 +131,7 @@ function handlePreviewDrop(event) {
           <p>{{ store.error }}</p>
         </div>
       </section>
+      <ToolSeoSection tool="split" />
     </template>
 
     <template v-else>
@@ -297,7 +299,7 @@ function handlePreviewDrop(event) {
         label="Creating output files..."
       />
     </template>
-  </main>
+  </div>
   <PdfPreviewModal
     :open="previewOpen"
     :file="previewPage?.file"

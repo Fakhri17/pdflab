@@ -1,22 +1,6 @@
 <script setup>
 import { ArrowUpRight } from '@lucide/vue'
-
-const tools = [
-  { name: 'Split PDF', href: '/split' },
-  { name: 'Merge PDF', href: '/merge' },
-  { name: 'Organize PDF', href: '/organize' },
-  { name: 'Compress PDF', href: '/compress' },
-  { name: 'Crop PDF', href: '/crop' },
-  { name: 'Resize PDF', href: '/resize' },
-  { name: 'Watermark', href: '/watermark' },
-  { name: 'Page Numbers', href: '/page-numbers' },
-  { name: 'Sign PDF', href: '/sign' },
-  { name: 'Fill Form', href: '/forms' },
-  { name: 'Images to PDF', href: '/images-to-pdf' },
-  { name: 'PDF to Image', href: '/pdf-to-image' },
-  { name: 'Extract Text', href: '/extract-text' },
-  { name: 'Edit Metadata', href: '/metadata' },
-]
+import { HOME_FAQS, TOOL_LIST } from '@/seo/routes'
 </script>
 
 <template>
@@ -32,10 +16,10 @@ const tools = [
 
     <section class="mb-20 border-t border-ink">
       <ol class="grid border-l border-line sm:grid-cols-2 lg:grid-cols-4">
-        <li v-for="(tool, index) in tools" :key="tool.href" class="border-r border-b border-line">
+        <li v-for="(tool, index) in TOOL_LIST" :key="tool.path" class="border-r border-b border-line">
           <RouterLink
-            :to="tool.href"
-            class="group flex h-full flex-col gap-10 p-6 transition-colors hover:bg-ink hover:text-paper focus:outline-none focus-visible:bg-ink focus-visible:text-paper"
+            :to="tool.path"
+            class="group flex h-full flex-col justify-between gap-8 p-6 transition-colors hover:bg-ink hover:text-paper focus:outline-none focus-visible:bg-ink focus-visible:text-paper"
           >
             <div class="flex items-start justify-between font-mono text-xs">
               <span class="text-muted group-hover:text-paper/60">
@@ -46,10 +30,39 @@ const tools = [
                 class="text-muted transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent"
               />
             </div>
-            <h2 class="font-display text-3xl leading-none">{{ tool.name }}</h2>
+            <div>
+              <h2 class="font-display text-3xl leading-none">{{ tool.name }}</h2>
+              <p class="mt-2 text-xs leading-5 text-muted group-hover:text-paper/75">
+                {{ tool.cardDescription }}
+              </p>
+            </div>
           </RouterLink>
         </li>
       </ol>
+    </section>
+
+    <section class="mb-20 grid gap-10 border-t border-line pt-12 lg:grid-cols-12">
+      <div class="lg:col-span-5">
+        <h2 class="font-display text-4xl leading-tight text-ink">
+          Private by design<span class="text-accent">.</span>
+        </h2>
+        <p class="mt-4 text-sm leading-6 text-muted">
+          Most online PDF tools upload your documents to remote servers. pdflab processes every file
+          directly on your device — faster, free, and safe for sensitive contracts, invoices, and
+          personal records.
+        </p>
+      </div>
+      <div class="divide-y divide-line border-y border-line lg:col-span-7">
+        <details v-for="faq in HOME_FAQS" :key="faq.q" class="group py-4">
+          <summary
+            class="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-ink"
+          >
+            <span>{{ faq.q }}</span>
+            <span class="font-mono text-xs text-muted transition group-open:rotate-45">+</span>
+          </summary>
+          <p class="mt-2.5 text-sm leading-6 text-muted">{{ faq.a }}</p>
+        </details>
+      </div>
     </section>
   </div>
 </template>

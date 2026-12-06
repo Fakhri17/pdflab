@@ -11,6 +11,7 @@ import {
 } from '@lucide/vue'
 import Draggable from 'vuedraggable'
 import UploadZone from '@/components/shared/UploadZone.vue'
+import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
 import { useImagesToPdfStore } from '@/stores/useImagesToPdfStore'
@@ -66,7 +67,7 @@ function rotateImage(id) {
 </script>
 
 <template>
-  <main :class="store.hasFiles ? 'pb-10' : 'mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8'">
+  <div :class="store.hasFiles ? 'pb-10' : 'mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8'">
     <template v-if="!store.hasFiles">
       <section class="mx-auto max-w-3xl">
         <h1 class="font-display text-5xl leading-none tracking-tight sm:text-6xl">
@@ -92,6 +93,7 @@ function rotateImage(id) {
           <p>{{ store.error }}</p>
         </div>
       </section>
+      <ToolSeoSection tool="images-to-pdf" />
     </template>
 
     <template v-else>
@@ -285,7 +287,7 @@ function rotateImage(id) {
         {{ pluralize(readyCount, 'image') }} · {{ pluralize(readyCount, 'page') }}
       </p>
     </template>
-  </main>
+  </div>
 </template>
 
 <style scoped>
