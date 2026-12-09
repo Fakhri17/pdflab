@@ -671,7 +671,19 @@ export const SEO_ROUTES = {
   },
 }
 
+export const TOOL_CATEGORIES = [
+  { key: 'pages', label: 'Pages', tools: ['split', 'merge', 'organize', 'page-numbers'] },
+  { key: 'layout', label: 'Layout', tools: ['compress', 'crop', 'resize', 'nup'] },
+  { key: 'edit', label: 'Edit & Sign', tools: ['sign', 'redact', 'watermark', 'forms'] },
+  { key: 'convert', label: 'Convert', tools: ['images-to-pdf', 'pdf-to-image', 'extract-text'] },
+  { key: 'security', label: 'Security & Inspect', tools: ['unlock', 'compare', 'metadata'] },
+]
+
 export const TOOL_LIST = TOOL_ORDER.map((key) => SEO_ROUTES[key])
+
+export function getToolCategory(toolKey) {
+  return TOOL_CATEGORIES.find((category) => category.tools.includes(toolKey))?.label || ''
+}
 
 export function getCanonicalUrl(path) {
   if (!path || path === '/') return `${SITE_URL}/`

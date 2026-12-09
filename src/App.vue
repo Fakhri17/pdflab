@@ -1,5 +1,6 @@
 <script setup>
 import AppHeader from '@/components/layout/AppHeader.vue'
+import CommandPalette from '@/components/shared/CommandPalette.vue'
 import ContinueInTools from '@/components/shared/ContinueInTools.vue'
 </script>
 
@@ -11,6 +12,7 @@ import ContinueInTools from '@/components/shared/ContinueInTools.vue'
       <RouterView />
     </main>
 
+    <CommandPalette />
     <ContinueInTools />
 
     <footer class="border-t border-ink">

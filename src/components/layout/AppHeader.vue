@@ -1,8 +1,9 @@
 <script setup>
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ChevronDown, Download, Menu, WifiOff, X } from '@lucide/vue'
+import { ChevronDown, Download, Menu, Search, WifiOff, X } from '@lucide/vue'
 import { usePwa } from '@/composables/usePwa'
+import { SEO_ROUTES, TOOL_CATEGORIES } from '@/seo/routes'
 
 const route = useRoute()
 const { canInstall, isOffline, installApp } = usePwa()
@@ -10,51 +11,12 @@ const isMenuOpen = ref(false)
 const openGroup = ref(null)
 const navEl = ref(null)
 
-const navGroups = [
-  {
-    label: 'Pages',
-    items: [
-      { name: 'Split PDF', path: '/split' },
-      { name: 'Merge PDF', path: '/merge' },
-      { name: 'Organize PDF', path: '/organize' },
-      { name: 'Page Numbers', path: '/page-numbers' },
-    ],
-  },
-  {
-    label: 'Layout',
-    items: [
-      { name: 'Compress PDF', path: '/compress' },
-      { name: 'Crop PDF', path: '/crop' },
-      { name: 'Resize PDF', path: '/resize' },
-      { name: 'N-Up Layout', path: '/nup' },
-    ],
-  },
-  {
-    label: 'Edit & Sign',
-    items: [
-      { name: 'Sign PDF', path: '/sign' },
-      { name: 'Redact & Annotate', path: '/redact' },
-      { name: 'Watermark', path: '/watermark' },
-      { name: 'Fill Form', path: '/forms' },
-    ],
-  },
-  {
-    label: 'Convert',
-    items: [
-      { name: 'Images to PDF', path: '/images-to-pdf' },
-      { name: 'PDF to Image', path: '/pdf-to-image' },
-      { name: 'Extract Text', path: '/extract-text' },
-    ],
-  },
-  {
-    label: 'Security & Inspect',
-    items: [
-      { name: 'Unlock PDF', path: '/unlock' },
-      { name: 'Compare PDF', path: '/compare' },
-      { name: 'Edit Metadata', path: '/metadata' },
-    ],
-  },
-]
+const navGroups = computed(() =>
+  TOOL_CATEGORIES.map((category) => ({
+    label: category.label,
+    items: category.tools.map((key) => SEO_ROUTES[key]).filter(Boolean),
+  })),
+)
 
 function isGroupActive(group) {
   return group.items.some((item) => item.path === route.path)
@@ -67,6 +29,11 @@ function toggleGroup(label) {
 function closeAll() {
   openGroup.value = null
   isMenuOpen.value = false
+}
+
+function openSearch() {
+  closeAll()
+  window.dispatchEvent(new CustomEvent('pdflab:open-palette'))
 }
 
 function handleOutsideClick(event) {
@@ -153,16 +120,36 @@ onUnmounted(() => {
           </div>
 
           <button
+            type="button"
+            class="ml-2 inline-flex items-center gap-2 rounded-md border border-line bg-sheet px-2.5 py-1.5 text-xs text-muted transition-colors hover:border-ink hover:text-ink"
+            title="Search tools (Ctrl+K)"
+            @click="openSearch"
+          >
+            <Search :size="13" />
+            <span>Search</span>
+            <kbd class="rounded border border-line bg-paper px-1 font-mono text-[10px]">Ctrl K</kbd>
+          </button>
+
+          <button
             v-if="canInstall"
             type="button"
-            class="ml-2 inline-flex items-center gap-1.5 rounded-md border border-ink px-2.5 py-1.5 font-mono text-xs font-medium text-ink transition-colors hover:bg-ink hover:text-paper"
+            class="ml-1 inline-flex items-center gap-1.5 rounded-md border border-ink px-2.5 py-1.5 font-mono text-xs font-medium text-ink transition-colors hover:bg-ink hover:text-paper"
             @click="installApp"
           >
             <Download :size="13" /> Install
           </button>
         </nav>
 
-        <div class="flex items-center gap-2 lg:hidden">
+        <div class="flex items-center gap-1.5 lg:hidden">
+          <button
+            type="button"
+            class="inline-flex items-center justify-center p-2 text-ink"
+            title="Search tools"
+            aria-label="Search tools"
+            @click="openSearch"
+          >
+            <Search :size="19" />
+          </button>
           <button
             v-if="canInstall"
             type="button"
