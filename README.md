@@ -23,7 +23,7 @@ All PDF reading, thumbnail rendering, splitting, zipping, and downloading happen
 
 ## Credits
 
-Domain by Dahono
+Domain by [Dahono](https://dahono.com/id/)
 
 ## License
 
