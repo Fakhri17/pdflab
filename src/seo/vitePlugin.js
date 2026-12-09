@@ -53,7 +53,9 @@ function buildHeadTags(routeMeta) {
   )
 
   if (schema) {
-    lines.push(`<script type="application/ld+json" data-seo-ld="true">${escapeJsonLd(schema)}</script>`)
+    lines.push(
+      `<script type="application/ld+json" data-seo-ld="true">${escapeJsonLd(schema)}</script>`,
+    )
   }
 
   return lines.join('\n    ')
@@ -142,7 +144,7 @@ export function pdflabSeoPlugin() {
       writeFileSync(indexPath, renderRouteHtml(template, SEO_ROUTES.home), 'utf-8')
 
       for (const tool of TOOL_LIST) {
-        const target = resolve(outDir, tool.path.replace(/^\/+/, ''), 'index.html')
+        const target = resolve(outDir, `${tool.path.replace(/^\/+/, '')}.html`)
         mkdirSync(dirname(target), { recursive: true })
         writeFileSync(target, renderRouteHtml(template, tool), 'utf-8')
       }
