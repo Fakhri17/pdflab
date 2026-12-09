@@ -2,11 +2,12 @@ import { computed, reactive, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { saveAs } from 'file-saver'
 import { useImagesToPdf } from '@/composables/useImagesToPdf'
+import { useHandoffStore } from '@/stores/useHandoffStore'
 import { createId } from '@/utils/format'
 import { MAX_FILE_SIZE } from '@/utils/file'
 
-const IMAGE_TYPES = ['image/png', 'image/jpeg']
-const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg']
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/avif']
+const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp', '.avif']
 
 function isSupportedImage(file) {
   const name = file.name.toLowerCase()
@@ -16,10 +17,21 @@ function isSupportedImage(file) {
   )
 }
 
+function detectMime(file) {
+  const name = file.name.toLowerCase()
+  if (file.type === 'image/png' || name.endsWith('.png')) return 'image/png'
+  if (file.type === 'image/jpeg' || name.endsWith('.jpg') || name.endsWith('.jpeg')) {
+    return 'image/jpeg'
+  }
+  if (file.type === 'image/webp' || name.endsWith('.webp')) return 'image/webp'
+  return 'image/avif'
+}
+
 export const useImagesToPdfStore = defineStore('imagesToPdf', () => {
   const files = ref([])
   const pageSize = ref('fit')
   const orientation = ref('auto')
+  const marginMm = ref(12)
   const isProcessing = ref(false)
   const processProgress = ref(0)
   const error = ref('')
@@ -37,7 +49,7 @@ export const useImagesToPdfStore = defineStore('imagesToPdf', () => {
     const invalid = incoming.find((file) => !isSupportedImage(file))
     const oversized = incoming.find((file) => file.size > MAX_FILE_SIZE)
     if (invalid) {
-      error.value = `${invalid.name} is not a supported image. Only PNG, JPEG, and JPG files are supported. HEIC is not supported.`
+      error.value = `${invalid.name} is not a supported image. Use PNG, JPG, WebP, or AVIF.`
     } else if (oversized) {
       error.value = `${oversized.name} exceeds the 20 MB size limit.`
     }
@@ -50,10 +62,7 @@ export const useImagesToPdfStore = defineStore('imagesToPdf', () => {
         file,
         name: file.name,
         size: file.size,
-        mime:
-          file.type === 'image/png' || file.name.toLowerCase().endsWith('.png')
-            ? 'image/png'
-            : 'image/jpeg',
+        mime: detectMime(file),
         thumbnail: URL.createObjectURL(file),
         width: 0,
         height: 0,
@@ -107,12 +116,13 @@ export const useImagesToPdfStore = defineStore('imagesToPdf', () => {
     try {
       const blob = await createPdf(
         readyFiles.value,
-        { pageSize: pageSize.value, orientation: orientation.value },
+        { pageSize: pageSize.value, orientation: orientation.value, marginMm: marginMm.value },
         (progress) => {
           processProgress.value = progress
         },
       )
       saveAs(blob, outputName.value)
+      useHandoffStore().setOutput(blob, outputName.value, 'images-to-pdf')
     } catch {
       error.value = 'Could not create the PDF. Make sure all images are valid and try again.'
     } finally {
@@ -129,12 +139,14 @@ export const useImagesToPdfStore = defineStore('imagesToPdf', () => {
     outputName.value = 'images-to-pdf.pdf'
     pageSize.value = 'fit'
     orientation.value = 'auto'
+    marginMm.value = 12
   }
 
   return {
     files,
     pageSize,
     orientation,
+    marginMm,
     hasFiles,
     readyFiles,
     hasLoadingFiles,

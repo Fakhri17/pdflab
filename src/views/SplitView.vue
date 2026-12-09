@@ -15,9 +15,11 @@ import ProgressBar from '@/components/shared/ProgressBar.vue'
 import PdfPreviewModal from '@/components/shared/PdfPreviewModal.vue'
 import PagePreview from '@/features/split/components/PagePreview.vue'
 import { useSplitStore } from '@/stores/split'
+import { useReceiveHandoff } from '@/composables/useToolHandoff'
 import { pluralize } from '@/utils/format'
 
 const store = useSplitStore()
+useReceiveHandoff(store.addFiles)
 
 onUnmounted(() => {
   store.reset()

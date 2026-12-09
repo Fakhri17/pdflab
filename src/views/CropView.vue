@@ -1,13 +1,23 @@
 <script setup>
-import { onUnmounted } from 'vue'
-import { AlertCircle, Download, RotateCcw } from '@lucide/vue'
+import { onUnmounted, ref } from 'vue'
+import {
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  RotateCcw,
+  Sparkles,
+} from '@lucide/vue'
 import UploadZone from '@/components/shared/UploadZone.vue'
 import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
 import { useCropStore } from '@/stores/useCropStore'
+import { useReceiveHandoff } from '@/composables/useToolHandoff'
 import { pluralize } from '@/utils/format'
 
 const store = useCropStore()
+useReceiveHandoff(store.addFile)
+
 const sides = [
   { key: 'top', label: 'Top' },
   { key: 'bottom', label: 'Bottom' },
@@ -15,6 +25,35 @@ const sides = [
   { key: 'right', label: 'Right' },
 ]
 const presets = [0, 5, 10, 20]
+const stage = ref(null)
+let activeHandle = null
+
+function beginDrag(event, edges) {
+  if (!stage.value) return
+  activeHandle = { edges, rect: stage.value.getBoundingClientRect() }
+  event.currentTarget.setPointerCapture(event.pointerId)
+}
+
+function updateDrag(event) {
+  if (!activeHandle) return
+  const { edges, rect } = activeHandle
+  if (edges.includes('top')) {
+    store.setMarginFromFraction('top', (event.clientY - rect.top) / rect.height)
+  }
+  if (edges.includes('bottom')) {
+    store.setMarginFromFraction('bottom', (rect.bottom - event.clientY) / rect.height)
+  }
+  if (edges.includes('left')) {
+    store.setMarginFromFraction('left', (event.clientX - rect.left) / rect.width)
+  }
+  if (edges.includes('right')) {
+    store.setMarginFromFraction('right', (rect.right - event.clientX) / rect.width)
+  }
+}
+
+function endDrag() {
+  activeHandle = null
+}
 
 onUnmounted(store.reset)
 </script>
@@ -66,61 +105,177 @@ onUnmounted(store.reset)
           <Loader label="Reading PDF..." />
         </div>
         <div v-else class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <section
-            class="flex min-h-[480px] flex-col items-center justify-center gap-3 rounded-md border border-line bg-line/25 p-6"
-          >
-            <div class="relative border border-line bg-white">
-              <img
-                :src="store.preview"
-                alt="First page preview"
-                class="block max-h-[720px] max-w-full"
-              />
-              <div class="pointer-events-none absolute inset-0">
-                <div
-                  class="absolute inset-x-0 top-0 bg-ink/45"
-                  :style="{ height: `${store.marginPercent.top}%` }"
+          <section class="flex min-h-[480px] flex-col rounded-md border border-line bg-line/25">
+            <div
+              class="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-sheet px-4 py-2.5"
+            >
+              <span class="font-mono text-xs text-muted">
+                Drag edges or corners to adjust crop
+              </span>
+              <div class="flex items-center gap-2 font-mono text-xs text-muted">
+                <button
+                  type="button"
+                  class="rounded-md border border-line bg-sheet p-1.5 text-ink transition-colors hover:border-ink disabled:opacity-30"
+                  :disabled="store.currentPage <= 1 || store.isRendering"
+                  title="Previous page"
+                  @click="store.goToPage(store.currentPage - 1)"
+                >
+                  <ChevronLeft :size="15" />
+                </button>
+                <span class="min-w-14 text-center">
+                  {{ store.currentPage }} / {{ store.pageCount }}
+                </span>
+                <button
+                  type="button"
+                  class="rounded-md border border-line bg-sheet p-1.5 text-ink transition-colors hover:border-ink disabled:opacity-30"
+                  :disabled="store.currentPage >= store.pageCount || store.isRendering"
+                  title="Next page"
+                  @click="store.goToPage(store.currentPage + 1)"
+                >
+                  <ChevronRight :size="15" />
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-1 flex-col items-center justify-center gap-3 p-6">
+              <div
+                ref="stage"
+                class="relative select-none border border-line bg-white"
+                :class="{ 'opacity-65': store.isRendering }"
+              >
+                <img
+                  :src="store.preview"
+                  :alt="`Page ${store.currentPage} preview`"
+                  class="block max-h-[700px] max-w-full"
+                  draggable="false"
                 />
+                <div class="pointer-events-none absolute inset-0">
+                  <div
+                    class="absolute inset-x-0 top-0 bg-ink/45"
+                    :style="{ height: `${store.marginPercent.top}%` }"
+                  />
+                  <div
+                    class="absolute inset-x-0 bottom-0 bg-ink/45"
+                    :style="{ height: `${store.marginPercent.bottom}%` }"
+                  />
+                  <div
+                    class="absolute left-0 bg-ink/45"
+                    :style="{
+                      top: `${store.marginPercent.top}%`,
+                      bottom: `${store.marginPercent.bottom}%`,
+                      width: `${store.marginPercent.left}%`,
+                    }"
+                  />
+                  <div
+                    class="absolute right-0 bg-ink/45"
+                    :style="{
+                      top: `${store.marginPercent.top}%`,
+                      bottom: `${store.marginPercent.bottom}%`,
+                      width: `${store.marginPercent.right}%`,
+                    }"
+                  />
+                </div>
+
                 <div
-                  class="absolute inset-x-0 bottom-0 bg-ink/45"
-                  :style="{ height: `${store.marginPercent.bottom}%` }"
-                />
-                <div
-                  class="absolute left-0 bg-ink/45"
-                  :style="{
-                    top: `${store.marginPercent.top}%`,
-                    bottom: `${store.marginPercent.bottom}%`,
-                    width: `${store.marginPercent.left}%`,
-                  }"
-                />
-                <div
-                  class="absolute right-0 bg-ink/45"
-                  :style="{
-                    top: `${store.marginPercent.top}%`,
-                    bottom: `${store.marginPercent.bottom}%`,
-                    width: `${store.marginPercent.right}%`,
-                  }"
-                />
-                <div
-                  class="absolute border border-dashed border-accent"
+                  class="pointer-events-none absolute border-2 border-dashed border-accent"
                   :style="{
                     top: `${store.marginPercent.top}%`,
                     bottom: `${store.marginPercent.bottom}%`,
                     left: `${store.marginPercent.left}%`,
                     right: `${store.marginPercent.right}%`,
                   }"
-                />
+                >
+                  <div
+                    class="pointer-events-auto absolute -top-2 inset-x-3 h-4 cursor-ns-resize touch-none"
+                    title="Drag top edge"
+                    @pointerdown.prevent="beginDrag($event, ['top'])"
+                    @pointermove="updateDrag"
+                    @pointerup="endDrag"
+                    @pointercancel="endDrag"
+                  />
+                  <div
+                    class="pointer-events-auto absolute -bottom-2 inset-x-3 h-4 cursor-ns-resize touch-none"
+                    title="Drag bottom edge"
+                    @pointerdown.prevent="beginDrag($event, ['bottom'])"
+                    @pointermove="updateDrag"
+                    @pointerup="endDrag"
+                    @pointercancel="endDrag"
+                  />
+                  <div
+                    class="pointer-events-auto absolute -left-2 inset-y-3 w-4 cursor-ew-resize touch-none"
+                    title="Drag left edge"
+                    @pointerdown.prevent="beginDrag($event, ['left'])"
+                    @pointermove="updateDrag"
+                    @pointerup="endDrag"
+                    @pointercancel="endDrag"
+                  />
+                  <div
+                    class="pointer-events-auto absolute -right-2 inset-y-3 w-4 cursor-ew-resize touch-none"
+                    title="Drag right edge"
+                    @pointerdown.prevent="beginDrag($event, ['right'])"
+                    @pointermove="updateDrag"
+                    @pointerup="endDrag"
+                    @pointercancel="endDrag"
+                  />
+
+                  <span
+                    class="pointer-events-auto absolute -left-2 -top-2 size-3.5 cursor-nwse-resize touch-none rounded-xs border-2 border-accent bg-white"
+                    title="Drag top-left corner"
+                    @pointerdown.prevent="beginDrag($event, ['top', 'left'])"
+                    @pointermove="updateDrag"
+                    @pointerup="endDrag"
+                    @pointercancel="endDrag"
+                  />
+                  <span
+                    class="pointer-events-auto absolute -right-2 -top-2 size-3.5 cursor-nesw-resize touch-none rounded-xs border-2 border-accent bg-white"
+                    title="Drag top-right corner"
+                    @pointerdown.prevent="beginDrag($event, ['top', 'right'])"
+                    @pointermove="updateDrag"
+                    @pointerup="endDrag"
+                    @pointercancel="endDrag"
+                  />
+                  <span
+                    class="pointer-events-auto absolute -bottom-2 -left-2 size-3.5 cursor-nesw-resize touch-none rounded-xs border-2 border-accent bg-white"
+                    title="Drag bottom-left corner"
+                    @pointerdown.prevent="beginDrag($event, ['bottom', 'left'])"
+                    @pointermove="updateDrag"
+                    @pointerup="endDrag"
+                    @pointercancel="endDrag"
+                  />
+                  <span
+                    class="pointer-events-auto absolute -bottom-2 -right-2 size-3.5 cursor-nwse-resize touch-none rounded-xs border-2 border-accent bg-white"
+                    title="Drag bottom-right corner"
+                    @pointerdown.prevent="beginDrag($event, ['bottom', 'right'])"
+                    @pointermove="updateDrag"
+                    @pointerup="endDrag"
+                    @pointercancel="endDrag"
+                  />
+                </div>
               </div>
+              <p class="font-mono text-xs text-muted">
+                Dark area will be removed · Page {{ store.currentPage }}
+              </p>
             </div>
-            <p class="font-mono text-xs text-muted">Dark area will be removed · Page 1</p>
           </section>
 
-          <section class="space-y-6 rounded-md border border-line bg-sheet p-5 sm:p-6">
+          <section class="space-y-6 self-start rounded-md border border-line bg-sheet p-5 sm:p-6">
+            <button
+              type="button"
+              :disabled="store.isAutoCropping || store.isRendering"
+              class="inline-flex w-full items-center justify-center gap-2 rounded-md border border-ink bg-paper px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-ink hover:text-paper disabled:opacity-50"
+              @click="store.autoCropWhitespace"
+            >
+              <Sparkles :size="16" />
+              {{ store.isAutoCropping ? 'Detecting margins...' : 'Auto-crop whitespace' }}
+            </button>
+
             <fieldset>
               <legend class="mb-2 text-sm font-medium text-ink/80">Margin on all sides</legend>
               <div class="grid grid-cols-4 gap-2">
                 <button
                   v-for="preset in presets"
                   :key="preset"
+                  type="button"
                   class="rounded-md border border-line px-2 py-2 font-mono text-xs text-ink/75 transition-colors hover:border-ink"
                   @click="store.setAllMargins(preset)"
                 >
@@ -140,7 +295,7 @@ onUnmounted(store.reset)
                   v-model.number="store.margins[side.key]"
                   type="number"
                   min="0"
-                  step="1"
+                  step="0.5"
                   class="mt-1.5 w-full rounded-md border border-line bg-sheet px-3 py-2.5 text-sm outline-none focus:border-ink"
                 />
               </label>

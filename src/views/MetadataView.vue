@@ -6,9 +6,11 @@ import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
 import { METADATA_FIELDS } from '@/composables/usePdfMetadata'
 import { useMetadataStore } from '@/stores/useMetadataStore'
+import { useReceiveHandoff } from '@/composables/useToolHandoff'
 import { pluralize } from '@/utils/format'
 
 const store = useMetadataStore()
+useReceiveHandoff(store.addFile)
 const fieldEntries = Object.entries(METADATA_FIELDS)
 
 function formatDate(date) {

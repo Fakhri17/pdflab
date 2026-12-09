@@ -1,6 +1,25 @@
 import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib'
 import { readFileAsArrayBuffer } from '@/utils/file'
+import { getPageView, toUserSpace } from '@/utils/pageGeometry'
 import { parsePageRange } from '@/utils/pageRange'
+
+const FONT_NAMES = {
+  Helvetica: {
+    normal: StandardFonts.Helvetica,
+    bold: StandardFonts.HelveticaBold,
+    italic: StandardFonts.HelveticaOblique,
+  },
+  'Times Roman': {
+    normal: StandardFonts.TimesRoman,
+    bold: StandardFonts.TimesRomanBold,
+    italic: StandardFonts.TimesRomanItalic,
+  },
+  Courier: {
+    normal: StandardFonts.Courier,
+    bold: StandardFonts.CourierBold,
+    italic: StandardFonts.CourierOblique,
+  },
+}
 
 function parseColor(hex) {
   const normalized = String(hex || '#334155').replace('#', '')
@@ -33,6 +52,72 @@ function getAnchorPosition(position, pageWidth, pageHeight, itemWidth, itemHeigh
   return { x: horizontal, y: vertical }
 }
 
+async function prepareWatermarkAssets(output, options) {
+  if (options.type === 'text') {
+    const fontName = FONT_NAMES[options.fontFamily]?.[options.fontStyle] || StandardFonts.Helvetica
+    return { font: await output.embedFont(fontName), image: null }
+  }
+  if (!options.imageFile) throw new Error('Choose a watermark image first.')
+  const imageBytes = await readFileAsArrayBuffer(options.imageFile)
+  const image =
+    options.imageFile.type === 'image/png' || /\.png$/i.test(options.imageFile.name)
+      ? await output.embedPng(imageBytes)
+      : await output.embedJpg(imageBytes)
+  return { font: null, image }
+}
+
+function drawWatermarkOnPage(page, options, { font, image }) {
+  const view = getPageView(page)
+  const opacity = Math.max(0, Math.min(1, Number(options.opacity) / 100))
+
+  if (options.type === 'text') {
+    const size = Math.max(6, Number(options.fontSize) || 48)
+    const textWidth = font.widthOfTextAtSize(options.text, size)
+    const textHeight = size
+    const userRotation = Number(options.rotation) || 0
+    const draw = (vx, vy) => {
+      const { x, y } = toUserSpace(view, vx, vy)
+      page.drawText(options.text, {
+        x,
+        y,
+        size,
+        font,
+        color: parseColor(options.color),
+        opacity,
+        characterSpacing: Number(options.characterSpacing) || 0,
+        rotate: degrees(view.rotation + userRotation),
+      })
+    }
+
+    if (options.tile) {
+      const gap = Math.max(0, Number(options.tileSpacing) || 48)
+      const stepX = Math.max(textWidth + gap, size * 2)
+      const stepY = Math.max(size * 2 + gap, size * 2)
+      for (let vy = -size; vy < view.height + size; vy += stepY) {
+        for (let vx = -textWidth; vx < view.width + textWidth; vx += stepX) draw(vx, vy)
+      }
+    } else {
+      const point = getAnchorPosition(options.position, view.width, view.height, textWidth, textHeight)
+      draw(point.x, point.y)
+    }
+    return
+  }
+
+  const scale = Math.max(5, Math.min(100, Number(options.imageScale) || 35)) / 100
+  const imageWidth = view.width * scale
+  const imageHeight = (imageWidth * image.height) / image.width
+  const point = getAnchorPosition(options.position, view.width, view.height, imageWidth, imageHeight)
+  const { x, y } = toUserSpace(view, point.x, point.y)
+  page.drawImage(image, {
+    x,
+    y,
+    width: imageWidth,
+    height: imageHeight,
+    opacity,
+    rotate: degrees(view.rotation + (Number(options.imageRotation) || 0)),
+  })
+}
+
 export function usePdfWatermark() {
   async function watermarkPdf(file, options, onProgress) {
     if (!file) throw new Error('No PDF file selected.')
@@ -40,84 +125,10 @@ export function usePdfWatermark() {
     const output = await PDFDocument.create()
     const pages = await output.copyPages(source, source.getPageIndices())
     const selectedPages = parsePageRange(options.pages, pages.length)
-    const fontNames = {
-      Helvetica: {
-        normal: StandardFonts.Helvetica,
-        bold: StandardFonts.HelveticaBold,
-        italic: StandardFonts.HelveticaOblique,
-      },
-      'Times Roman': {
-        normal: StandardFonts.TimesRoman,
-        bold: StandardFonts.TimesRomanBold,
-        italic: StandardFonts.TimesRomanItalic,
-      },
-      Courier: {
-        normal: StandardFonts.Courier,
-        bold: StandardFonts.CourierBold,
-        italic: StandardFonts.CourierOblique,
-      },
-    }
-    const fontName = fontNames[options.fontFamily]?.[options.fontStyle] || StandardFonts.Helvetica
-    const font = options.type === 'text' ? await output.embedFont(fontName) : null
-    let image = null
-
-    if (options.type === 'image') {
-      if (!options.imageFile) throw new Error('Choose a watermark image first.')
-      const imageBytes = await readFileAsArrayBuffer(options.imageFile)
-      image =
-        options.imageFile.type === 'image/png' || /\.png$/i.test(options.imageFile.name)
-          ? await output.embedPng(imageBytes)
-          : await output.embedJpg(imageBytes)
-    }
+    const assets = await prepareWatermarkAssets(output, options)
 
     pages.forEach((page, index) => {
-      const pageNumber = index + 1
-      if (selectedPages.has(pageNumber)) {
-        const width = page.getWidth()
-        const height = page.getHeight()
-        const opacity = Math.max(0, Math.min(1, Number(options.opacity) / 100))
-
-        if (options.type === 'text') {
-          const size = Math.max(6, Number(options.fontSize) || 48)
-          const textWidth = font.widthOfTextAtSize(options.text, size)
-          const textHeight = size
-          const draw = (x, y) =>
-            page.drawText(options.text, {
-              x,
-              y,
-              size,
-              font,
-              color: parseColor(options.color),
-              opacity,
-              characterSpacing: Number(options.characterSpacing) || 0,
-              rotate: degrees(Number(options.rotation) || 0),
-            })
-          if (options.tile) {
-            const gap = Math.max(0, Number(options.tileSpacing) || 48)
-            const stepX = Math.max(textWidth + gap, size * 2)
-            const stepY = Math.max(size * 2 + gap, size * 2)
-            for (let y = -size; y < height + size; y += stepY) {
-              for (let x = -textWidth; x < width + textWidth; x += stepX) draw(x, y)
-            }
-          } else {
-            const point = getAnchorPosition(options.position, width, height, textWidth, textHeight)
-            draw(point.x, point.y)
-          }
-        } else {
-          const scale = Math.max(5, Math.min(100, Number(options.imageScale) || 35)) / 100
-          const imageWidth = width * scale
-          const imageHeight = (imageWidth * image.height) / image.width
-          const point = getAnchorPosition(options.position, width, height, imageWidth, imageHeight)
-          page.drawImage(image, {
-            x: point.x,
-            y: point.y,
-            width: imageWidth,
-            height: imageHeight,
-            opacity,
-            rotate: degrees(Number(options.imageRotation) || 0),
-          })
-        }
-      }
+      if (selectedPages.has(index + 1)) drawWatermarkOnPage(page, options, assets)
       onProgress?.(((index + 1) / pages.length) * 100)
     })
 
@@ -125,5 +136,21 @@ export function usePdfWatermark() {
     return new Blob([await output.save()], { type: 'application/pdf' })
   }
 
-  return { watermarkPdf }
+  async function watermarkPreviewPage(sourceBytes, pageNumber, totalPages, options) {
+    const source = await PDFDocument.load(sourceBytes)
+    const count = totalPages || source.getPageCount()
+    const safePage = Math.min(count, Math.max(1, pageNumber))
+    const output = await PDFDocument.create()
+    const [page] = await output.copyPages(source, [safePage - 1])
+    const selectedPages = parsePageRange(options.pages, count)
+
+    if (selectedPages.has(safePage)) {
+      const assets = await prepareWatermarkAssets(output, options)
+      drawWatermarkOnPage(page, options, assets)
+    }
+    output.addPage(page)
+    return new Blob([await output.save()], { type: 'application/pdf' })
+  }
+
+  return { watermarkPdf, watermarkPreviewPage }
 }

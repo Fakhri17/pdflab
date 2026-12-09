@@ -3,17 +3,25 @@ import { defineStore } from 'pinia'
 import { saveAs } from 'file-saver'
 import { usePdfRender } from '@/composables/usePdfRender'
 import { usePdfWatermark } from '@/composables/usePdfWatermark'
-import { LARGE_FILE_SIZE, MAX_FILE_SIZE } from '@/utils/file'
+import { useHandoffStore } from '@/stores/useHandoffStore'
+import {
+  LARGE_FILE_SIZE,
+  MAX_FILE_SIZE,
+  getPdfErrorMessage,
+  readFileAsArrayBuffer,
+} from '@/utils/file'
 
 export const useWatermarkStore = defineStore('watermark', () => {
   const file = ref(null)
+  const pageCount = ref(0)
+  const currentPage = ref(1)
   const preview = ref(null)
   const basePreview = ref(null)
   const previewError = ref('')
   const imageFile = ref(null)
   const imagePreview = ref('')
-  const previewInfo = ref({ width: 0, height: 0, baseWidth: 612, baseHeight: 792 })
   const isLoading = ref(false)
+  const isRenderingPreview = ref(false)
   const isProcessing = ref(false)
   const progress = ref(0)
   const error = ref('')
@@ -35,8 +43,9 @@ export const useWatermarkStore = defineStore('watermark', () => {
     tileSpacing: 72,
     pages: '',
   })
-  const { renderPdf } = usePdfRender()
-  const { watermarkPdf } = usePdfWatermark()
+  const { renderPage } = usePdfRender()
+  const { watermarkPdf, watermarkPreviewPage } = usePdfWatermark()
+  let cachedBytes = null
   let previewTimer = null
   let previewRequest = 0
 
@@ -53,19 +62,11 @@ export const useWatermarkStore = defineStore('watermark', () => {
     if (url?.startsWith('blob:')) URL.revokeObjectURL(url)
   }
 
-  function pdfError(caught) {
-    if (/password|encrypted/i.test(caught?.message || ''))
-      return 'This PDF is password-protected and cannot be processed.'
-    if (/invalid|corrupt|format|xref/i.test(caught?.message || ''))
-      return 'The PDF file is corrupt or its format is not valid.'
-    return caught?.message || 'Could not process the file. Make sure the file format is correct.'
-  }
-
   async function addFile(fileList) {
     const candidate = [...(fileList || [])][0]
     if (!candidate) return
     error.value = ''
-    if (!candidate.name.toLowerCase().endsWith('.pdf')) {
+    if (!candidate.name.toLowerCase().endsWith('.pdf') && candidate.type !== 'application/pdf') {
       error.value = 'The selected file is not a PDF.'
       return
     }
@@ -76,48 +77,71 @@ export const useWatermarkStore = defineStore('watermark', () => {
     reset()
     file.value = candidate
     isLoading.value = true
-    warning.value =
-      candidate.size > LARGE_FILE_SIZE ? 'Large files may take longer.' : ''
+    warning.value = candidate.size > LARGE_FILE_SIZE ? 'Large files may take longer.' : ''
     try {
-      const result = await renderPdf(candidate, undefined, undefined, undefined, 1, 720)
-      basePreview.value = result.pages[0]?.image || null
+      const [buffer, result] = await Promise.all([
+        readFileAsArrayBuffer(candidate),
+        renderPage(candidate, 1, 720),
+      ])
+      cachedBytes = new Uint8Array(buffer)
+      pageCount.value = result.pageCount
+      currentPage.value = 1
+      basePreview.value = result.image
       preview.value = basePreview.value
       previewError.value = ''
-      if (result.pages[0]) previewInfo.value = result.pages[0]
-      schedulePreview()
     } catch (caught) {
       reset()
-      error.value = pdfError(caught)
+      error.value = getPdfErrorMessage(caught)
+      return
     } finally {
       isLoading.value = false
-      if (preview.value) schedulePreview()
     }
+    schedulePreview(0)
   }
 
   async function refreshPreview() {
-    if (!file.value || isLoading.value || isProcessing.value) return
+    if (!cachedBytes || isLoading.value || isProcessing.value) return
+    if (options.type === 'text' && !options.text.trim()) return
+    if (options.type === 'image' && !imageFile.value) return
+
     const request = ++previewRequest
+    isRenderingPreview.value = true
     try {
-      const blob = await watermarkPdf(file.value, { ...options, imageFile: imageFile.value })
-      const result = await renderPdf(blob, undefined, undefined, undefined, 1, 720)
-      if (request !== previewRequest || !result.pages[0]) return
-      clearUrl(preview.value)
-      preview.value = result.pages[0].image
-      previewInfo.value = result.pages[0]
+      const blob = await watermarkPreviewPage(cachedBytes, currentPage.value, pageCount.value, {
+        ...options,
+        imageFile: imageFile.value,
+      })
+      const result = await renderPage(blob, 1, 720)
+      if (request !== previewRequest) {
+        clearUrl(result.image)
+        return
+      }
+      if (preview.value !== basePreview.value) clearUrl(preview.value)
+      preview.value = result.image
       previewError.value = ''
     } catch (caught) {
-      previewError.value = pdfError(caught)
+      if (request === previewRequest) previewError.value = getPdfErrorMessage(caught)
+    } finally {
+      if (request === previewRequest) isRenderingPreview.value = false
     }
   }
 
-  function schedulePreview() {
+  function schedulePreview(delay = 140) {
     if (previewTimer) window.clearTimeout(previewTimer)
     previewTimer = window.setTimeout(() => {
       refreshPreview()
-    }, 140)
+    }, delay)
   }
 
-  watch(options, schedulePreview, { deep: true })
+  function goToPage(pageNumber) {
+    if (!pageCount.value) return
+    const target = Math.min(pageCount.value, Math.max(1, pageNumber))
+    if (target === currentPage.value) return
+    currentPage.value = target
+    schedulePreview(0)
+  }
+
+  watch(options, () => schedulePreview(140), { deep: true })
 
   function addImage(fileList) {
     const candidate = [...(fileList || [])][0]
@@ -132,7 +156,7 @@ export const useWatermarkStore = defineStore('watermark', () => {
     imageFile.value = candidate
     imagePreview.value = URL.createObjectURL(candidate)
     error.value = ''
-    schedulePreview()
+    schedulePreview(0)
   }
 
   async function process() {
@@ -154,10 +178,11 @@ export const useWatermarkStore = defineStore('watermark', () => {
           progress.value = value
         },
       )
-      const baseName = file.value.name.replace(/\.pdf$/i, '')
-      saveAs(blob, `${baseName}-watermarked.pdf`)
+      const filename = `${file.value.name.replace(/\.pdf$/i, '')}-watermarked.pdf`
+      saveAs(blob, filename)
+      useHandoffStore().setOutput(blob, filename, 'watermark')
     } catch (caught) {
-      error.value = pdfError(caught)
+      error.value = getPdfErrorMessage(caught)
     } finally {
       isProcessing.value = false
     }
@@ -166,17 +191,20 @@ export const useWatermarkStore = defineStore('watermark', () => {
   function reset() {
     if (previewTimer) window.clearTimeout(previewTimer)
     previewRequest += 1
-    clearUrl(preview.value)
+    if (preview.value !== basePreview.value) clearUrl(preview.value)
     clearUrl(basePreview.value)
     clearUrl(imagePreview.value)
+    cachedBytes = null
     file.value = null
+    pageCount.value = 0
+    currentPage.value = 1
     preview.value = null
     basePreview.value = null
     previewError.value = ''
-    previewInfo.value = { width: 0, height: 0, baseWidth: 612, baseHeight: 792 }
     imageFile.value = null
     imagePreview.value = ''
     isLoading.value = false
+    isRenderingPreview.value = false
     isProcessing.value = false
     progress.value = 0
     error.value = ''
@@ -185,13 +213,15 @@ export const useWatermarkStore = defineStore('watermark', () => {
 
   return {
     file,
+    pageCount,
+    currentPage,
     preview,
     basePreview,
-    previewInfo,
     previewError,
     imageFile,
     imagePreview,
     isLoading,
+    isRenderingPreview,
     isProcessing,
     progress,
     error,
@@ -200,6 +230,7 @@ export const useWatermarkStore = defineStore('watermark', () => {
     hasFile,
     canProcess,
     addFile,
+    goToPage,
     addImage,
     process,
     reset,

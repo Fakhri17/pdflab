@@ -1,13 +1,20 @@
 import { degrees, PDFDocument, PageSizes } from 'pdf-lib'
 import { readFileAsArrayBuffer } from '@/utils/file'
+import { MM_TO_PT } from '@/utils/pageGeometry'
 
-const A4_WIDTH = PageSizes.A4[0]
-const A4_HEIGHT = PageSizes.A4[1]
+export const IMAGE_PAGE_SIZES = {
+  fit: { label: 'Fit to image' },
+  a4: { label: 'A4', size: PageSizes.A4 },
+  a5: { label: 'A5', size: PageSizes.A5 },
+  letter: { label: 'Letter', size: PageSizes.Letter },
+  legal: { label: 'Legal', size: PageSizes.Legal },
+}
 
-function getPageSize(width, height, orientation) {
-  if (orientation === 'landscape') return [A4_HEIGHT, A4_WIDTH]
-  if (orientation === 'portrait') return [A4_WIDTH, A4_HEIGHT]
-  return width > height ? [A4_HEIGHT, A4_WIDTH] : [A4_WIDTH, A4_HEIGHT]
+function getPageSize(sizeKey, width, height, orientation) {
+  const [paperWidth, paperHeight] = IMAGE_PAGE_SIZES[sizeKey]?.size || PageSizes.A4
+  if (orientation === 'landscape') return [paperHeight, paperWidth]
+  if (orientation === 'portrait') return [paperWidth, paperHeight]
+  return width > height ? [paperHeight, paperWidth] : [paperWidth, paperHeight]
 }
 
 function getRotatedDimensions(width, height, rotation) {
@@ -21,6 +28,29 @@ function getDrawPosition(pageWidth, pageHeight, width, height, rotation) {
   if (rotation === 180) return { x: centerX + width / 2, y: centerY + height / 2 }
   if (rotation === 270) return { x: centerX - height / 2, y: centerY + width / 2 }
   return { x: centerX - width / 2, y: centerY - height / 2 }
+}
+
+async function convertImageToPngBytes(file) {
+  const bitmap = await createImageBitmap(file)
+  const canvas = document.createElement('canvas')
+  canvas.width = bitmap.width
+  canvas.height = bitmap.height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) {
+    bitmap.close()
+    throw new Error('Your browser does not support canvas conversion.')
+  }
+  ctx.drawImage(bitmap, 0, 0)
+  bitmap.close()
+  const blob = await new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (result) => (result ? resolve(result) : reject(new Error('Could not convert image.'))),
+      'image/png',
+    )
+  })
+  canvas.width = 0
+  canvas.height = 0
+  return blob.arrayBuffer()
 }
 
 export function useImagesToPdf() {
@@ -47,12 +77,18 @@ export function useImagesToPdf() {
     if (!images?.length) throw new Error('No images to convert yet.')
 
     const output = await PDFDocument.create()
-    const margin = 36
+    const margin = Math.max(0, Number(options.marginMm ?? 12) || 0) * MM_TO_PT
 
     for (const [index, image] of images.entries()) {
-      const bytes = await readFileAsArrayBuffer(image.file)
-      const embedded =
-        image.mime === 'image/png' ? await output.embedPng(bytes) : await output.embedJpg(bytes)
+      let embedded
+      if (image.mime === 'image/png') {
+        embedded = await output.embedPng(await readFileAsArrayBuffer(image.file))
+      } else if (image.mime === 'image/jpeg') {
+        embedded = await output.embedJpg(await readFileAsArrayBuffer(image.file))
+      } else {
+        embedded = await output.embedPng(await convertImageToPngBytes(image.file))
+      }
+
       const width = image.width || embedded.width
       const height = image.height || embedded.height
       const rotation = image.rotation || 0
@@ -65,16 +101,17 @@ export function useImagesToPdf() {
           ...position,
           width,
           height,
-          rotate: { angle: rotation, type: 'degrees' },
+          rotate: degrees(rotation),
         })
       } else {
         const [pageWidth, pageHeight] = getPageSize(
+          options.pageSize,
           rotated.width,
           rotated.height,
           options.orientation,
         )
-        const availableWidth = pageWidth - margin * 2
-        const availableHeight = pageHeight - margin * 2
+        const availableWidth = Math.max(10, pageWidth - margin * 2)
+        const availableHeight = Math.max(10, pageHeight - margin * 2)
         const scale = Math.min(availableWidth / rotated.width, availableHeight / rotated.height)
         const drawnWidth = width * scale
         const drawnHeight = height * scale

@@ -2,6 +2,7 @@ import { computed, reactive, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { saveAs } from 'file-saver'
 import { METADATA_FIELDS, usePdfMetadata } from '@/composables/usePdfMetadata'
+import { useHandoffStore } from '@/stores/useHandoffStore'
 import { baseFileName, getPdfErrorMessage, validatePdfFile } from '@/utils/file'
 
 const emptyFields = () =>
@@ -57,7 +58,9 @@ export const useMetadataStore = defineStore('metadata', () => {
     isProcessing.value = true
     try {
       const blob = await writeMetadata(file.value, fields, { removeDates: removeDates.value })
-      saveAs(blob, `${baseFileName(file.value)}-edited.pdf`)
+      const filename = `${baseFileName(file.value)}-edited.pdf`
+      saveAs(blob, filename)
+      useHandoffStore().setOutput(blob, filename, 'metadata')
     } catch (caught) {
       error.value = getPdfErrorMessage(caught)
     } finally {

@@ -1,7 +1,11 @@
 import { loadPdfDocument } from '@/utils/pdfjs'
 
-// Browsers (notably iOS Safari) refuse canvases above ~16.7M pixels.
 const MAX_CANVAS_PIXELS = 16_000_000
+const MIME_BY_FORMAT = {
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+}
 
 function canvasToBlob(canvas, type, quality) {
   return new Promise((resolve, reject) => {
@@ -14,9 +18,10 @@ function canvasToBlob(canvas, type, quality) {
 }
 
 export function usePdfToImage() {
-  async function convertPdfToImages(file, { format, dpi, pages }, onProgress) {
+  async function convertPdfToImages(file, { format, dpi, quality = 92, pages }, onProgress) {
     const pdf = await loadPdfDocument(file)
-    const type = format === 'png' ? 'image/png' : 'image/jpeg'
+    const type = MIME_BY_FORMAT[format] || 'image/jpeg'
+    const normalizedQuality = Math.min(1, Math.max(0.1, Number(quality) / 100 || 0.92))
     const results = []
     try {
       for (const [index, pageNumber] of pages.entries()) {
@@ -32,7 +37,14 @@ export function usePdfToImage() {
         context.fillStyle = '#ffffff'
         context.fillRect(0, 0, canvas.width, canvas.height)
         await page.render({ canvasContext: context, viewport }).promise
-        results.push({ pageNumber, blob: await canvasToBlob(canvas, type, 0.92) })
+        results.push({
+          pageNumber,
+          blob: await canvasToBlob(
+            canvas,
+            type,
+            format === 'png' ? undefined : normalizedQuality,
+          ),
+        })
         canvas.width = 0
         canvas.height = 0
         page.cleanup()

@@ -3,11 +3,14 @@ import { defineStore } from 'pinia'
 import { saveAs } from 'file-saver'
 import { usePdfText } from '@/composables/usePdfText'
 import { baseFileName, getPdfErrorMessage, validatePdfFile } from '@/utils/file'
+import { selectedPageList } from '@/utils/pageRange'
 
 export const useExtractTextStore = defineStore('extract-text', () => {
   const file = ref(null)
   const pages = ref([])
+  const pageRange = ref('')
   const showPageBreaks = ref(true)
+  const format = ref('txt')
   const isProcessing = ref(false)
   const progress = ref(0)
   const error = ref('')
@@ -17,12 +20,49 @@ export const useExtractTextStore = defineStore('extract-text', () => {
 
   const hasFile = computed(() => Boolean(file.value))
   const hasText = computed(() => pages.value.some(Boolean))
-  const text = computed(() =>
-    showPageBreaks.value
-      ? pages.value.map((page, index) => `--- Page ${index + 1} ---\n${page}`).join('\n\n')
-      : pages.value.filter(Boolean).join('\n\n'),
+  const selectedPages = computed(() => selectedPageList(pageRange.value, pages.value.length))
+  const filteredEntries = computed(() =>
+    selectedPages.value.map((pageNumber) => ({
+      page: pageNumber,
+      text: pages.value[pageNumber - 1] || '',
+    })),
   )
-  const wordCount = computed(() => text.value.split(/\s+/).filter(Boolean).length)
+  const outputText = computed(() => {
+    const entries = filteredEntries.value
+    if (format.value === 'json') {
+      return JSON.stringify(
+        {
+          file: file.value?.name || 'document.pdf',
+          totalPages: pages.value.length,
+          exportedPages: entries.length,
+          pages: entries,
+        },
+        null,
+        2,
+      )
+    }
+    if (format.value === 'md') {
+      return showPageBreaks.value
+        ? entries.map((entry) => `## Page ${entry.page}\n\n${entry.text}`).join('\n\n')
+        : entries
+            .map((entry) => entry.text)
+            .filter(Boolean)
+            .join('\n\n')
+    }
+    return showPageBreaks.value
+      ? entries.map((entry) => `--- Page ${entry.page} ---\n${entry.text}`).join('\n\n')
+      : entries
+          .map((entry) => entry.text)
+          .filter(Boolean)
+          .join('\n\n')
+  })
+  const wordCount = computed(() =>
+    filteredEntries.value
+      .map((entry) => entry.text)
+      .join(' ')
+      .split(/\s+/)
+      .filter(Boolean).length,
+  )
 
   async function addFile(fileList) {
     const candidate = [...(fileList || [])][0]
@@ -48,13 +88,20 @@ export const useExtractTextStore = defineStore('extract-text', () => {
   }
 
   function download() {
-    const blob = new Blob([text.value], { type: 'text/plain;charset=utf-8' })
-    saveAs(blob, `${baseFileName(file.value)}.txt`)
+    const mimeByFormat = {
+      txt: 'text/plain;charset=utf-8',
+      md: 'text/markdown;charset=utf-8',
+      json: 'application/json;charset=utf-8',
+    }
+    const blob = new Blob([outputText.value], {
+      type: mimeByFormat[format.value] || mimeByFormat.txt,
+    })
+    saveAs(blob, `${baseFileName(file.value)}.${format.value}`)
   }
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(text.value)
+      await navigator.clipboard.writeText(outputText.value)
       copied.value = true
       if (copiedTimer) window.clearTimeout(copiedTimer)
       copiedTimer = window.setTimeout(() => {
@@ -69,6 +116,8 @@ export const useExtractTextStore = defineStore('extract-text', () => {
     if (copiedTimer) window.clearTimeout(copiedTimer)
     file.value = null
     pages.value = []
+    pageRange.value = ''
+    format.value = 'txt'
     isProcessing.value = false
     progress.value = 0
     error.value = ''
@@ -78,14 +127,17 @@ export const useExtractTextStore = defineStore('extract-text', () => {
   return {
     file,
     pages,
+    pageRange,
     showPageBreaks,
+    format,
     isProcessing,
     progress,
     error,
     copied,
     hasFile,
     hasText,
-    text,
+    selectedPages,
+    outputText,
     wordCount,
     addFile,
     download,

@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { saveAs } from 'file-saver'
 import { usePdfRender } from '@/composables/usePdfRender'
 import { getTargetSize, usePdfResize } from '@/composables/usePdfResize'
+import { useHandoffStore } from '@/stores/useHandoffStore'
 import { baseFileName, getPdfErrorMessage, validatePdfFile } from '@/utils/file'
 import { MM_TO_PT } from '@/utils/pageGeometry'
 
@@ -63,7 +64,9 @@ export const useResizeStore = defineStore('resize', () => {
       const blob = await resizePdf(file.value, { ...options }, (value) => {
         progress.value = value
       })
-      saveAs(blob, `${baseFileName(file.value)}-${options.size}.pdf`)
+      const filename = `${baseFileName(file.value)}-${options.size}.pdf`
+      saveAs(blob, filename)
+      useHandoffStore().setOutput(blob, filename, 'resize')
     } catch (caught) {
       error.value = getPdfErrorMessage(caught)
     } finally {

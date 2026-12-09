@@ -4,6 +4,7 @@ import JSZip from 'jszip'
 import { saveAs } from 'file-saver'
 import { usePdfRender } from '@/composables/usePdfRender'
 import { usePdfSplit } from '@/composables/usePdfSplit'
+import { useHandoffStore } from '@/stores/useHandoffStore'
 import { createId } from '@/utils/format'
 import { LARGE_FILE_SIZE, MAX_FILE_SIZE } from '@/utils/file'
 
@@ -296,6 +297,7 @@ export const useSplitStore = defineStore('split', () => {
 
       if (outputs.length === 1) {
         saveAs(outputs[0].blob, outputs[0].name)
+        useHandoffStore().setOutput(outputs[0].blob, outputs[0].name, 'split')
       } else {
         const zip = new JSZip()
         outputs.forEach((output) => zip.file(output.name, output.blob))
