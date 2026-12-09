@@ -20,3 +20,11 @@ npm run dev
 - `src/utils`: framework-independent helpers
 
 All PDF reading, thumbnail rendering, splitting, zipping, and downloading happens locally in the browser.
+
+## License
+
+This project is dual-licensed under either the [MIT License](LICENSE-MIT) or the [GNU General Public License v3.0](LICENSE-GPL), at your option.
+
+Unless explicitly stated otherwise, any contribution intentionally submitted for inclusion in this repository is accepted under both licenses (MIT and GPL-3.0).
+
+Note: The **itools / pdflabs** names, logos, and branding are not covered by these licenses.
