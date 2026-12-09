@@ -1,58 +1,182 @@
 <script setup>
-import { ref } from 'vue'
-import { Menu, X } from '@lucide/vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { ChevronDown, Download, Menu, WifiOff, X } from '@lucide/vue'
+import { usePwa } from '@/composables/usePwa'
 
+const route = useRoute()
+const { canInstall, isOffline, installApp } = usePwa()
 const isMenuOpen = ref(false)
+const openGroup = ref(null)
+const navEl = ref(null)
 
-const navLinks = [
-  { name: 'Split', path: '/split' },
-  { name: 'Merge', path: '/merge' },
-  { name: 'Organize', path: '/organize' },
-  { name: 'Compress', path: '/compress' },
-  { name: 'Crop', path: '/crop' },
-  { name: 'Resize', path: '/resize' },
-  { name: 'Watermark', path: '/watermark' },
-  { name: 'Numbers', path: '/page-numbers' },
-  { name: 'Sign', path: '/sign' },
-  { name: 'Forms', path: '/forms' },
-  { name: 'Images', path: '/images-to-pdf' },
-  { name: 'To Image', path: '/pdf-to-image' },
-  { name: 'Text', path: '/extract-text' },
-  { name: 'Metadata', path: '/metadata' },
+const navGroups = [
+  {
+    label: 'Pages',
+    items: [
+      { name: 'Split PDF', path: '/split' },
+      { name: 'Merge PDF', path: '/merge' },
+      { name: 'Organize PDF', path: '/organize' },
+      { name: 'Page Numbers', path: '/page-numbers' },
+    ],
+  },
+  {
+    label: 'Layout',
+    items: [
+      { name: 'Compress PDF', path: '/compress' },
+      { name: 'Crop PDF', path: '/crop' },
+      { name: 'Resize PDF', path: '/resize' },
+      { name: 'N-Up Layout', path: '/nup' },
+    ],
+  },
+  {
+    label: 'Edit & Sign',
+    items: [
+      { name: 'Sign PDF', path: '/sign' },
+      { name: 'Redact & Annotate', path: '/redact' },
+      { name: 'Watermark', path: '/watermark' },
+      { name: 'Fill Form', path: '/forms' },
+    ],
+  },
+  {
+    label: 'Convert',
+    items: [
+      { name: 'Images to PDF', path: '/images-to-pdf' },
+      { name: 'PDF to Image', path: '/pdf-to-image' },
+      { name: 'Extract Text', path: '/extract-text' },
+    ],
+  },
+  {
+    label: 'Security & Inspect',
+    items: [
+      { name: 'Unlock PDF', path: '/unlock' },
+      { name: 'Compare PDF', path: '/compare' },
+      { name: 'Edit Metadata', path: '/metadata' },
+    ],
+  },
 ]
+
+function isGroupActive(group) {
+  return group.items.some((item) => item.path === route.path)
+}
+
+function toggleGroup(label) {
+  openGroup.value = openGroup.value === label ? null : label
+}
+
+function closeAll() {
+  openGroup.value = null
+  isMenuOpen.value = false
+}
+
+function handleOutsideClick(event) {
+  if (openGroup.value && navEl.value && !navEl.value.contains(event.target)) {
+    openGroup.value = null
+  }
+}
+
+function handleKeydown(event) {
+  if (event.key === 'Escape') closeAll()
+}
+
+watch(
+  () => route.path,
+  () => {
+    closeAll()
+  },
+)
+
+onMounted(() => {
+  document.addEventListener('click', handleOutsideClick)
+  document.addEventListener('keydown', handleKeydown)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleOutsideClick)
+  document.removeEventListener('keydown', handleKeydown)
+})
 </script>
 
 <template>
   <header class="sticky top-0 z-50 border-b border-ink bg-paper">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div class="flex h-14 items-center justify-between">
-        <RouterLink
-          to="/"
-          class="font-display text-2xl leading-none text-ink"
-          @click="isMenuOpen = false"
-        >
-          pdflab<span class="text-accent">.</span>
-        </RouterLink>
-
-        <nav class="hidden items-center gap-5 text-sm text-muted xl:flex">
-          <RouterLink
-            v-for="link in navLinks"
-            :key="link.path"
-            :to="link.path"
-            class="border-b border-transparent py-1 transition-colors hover:text-ink"
-            active-class="!border-accent text-ink"
-          >
-            {{ link.name }}
+      <div class="flex h-14 items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <RouterLink to="/" class="font-display text-2xl leading-none text-ink" @click="closeAll">
+            pdflab<span class="text-accent">.</span>
           </RouterLink>
+          <span
+            v-if="isOffline"
+            class="inline-flex items-center gap-1 rounded-full border border-line bg-sheet px-2 py-0.5 font-mono text-[11px] text-muted"
+            title="Running locally offline"
+          >
+            <WifiOff :size="11" /> Offline
+          </span>
+        </div>
+
+        <nav ref="navEl" class="hidden items-center gap-1 text-sm lg:flex">
+          <div v-for="group in navGroups" :key="group.label" class="relative">
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 rounded-md px-3 py-1.5 transition-colors hover:text-ink"
+              :class="
+                isGroupActive(group) || openGroup === group.label
+                  ? 'font-medium text-ink'
+                  : 'text-muted'
+              "
+              :aria-expanded="openGroup === group.label"
+              @click="toggleGroup(group.label)"
+            >
+              {{ group.label }}
+              <ChevronDown
+                :size="14"
+                class="transition-transform"
+                :class="{ 'rotate-180': openGroup === group.label }"
+              />
+            </button>
+
+            <div
+              v-if="openGroup === group.label"
+              class="absolute right-0 mt-2 w-52 rounded-md border border-ink bg-sheet p-1.5 shadow-lg"
+            >
+              <RouterLink
+                v-for="item in group.items"
+                :key="item.path"
+                :to="item.path"
+                class="block rounded px-3 py-2 text-sm text-ink/80 transition-colors hover:bg-ink hover:text-paper"
+                active-class="bg-paper font-semibold text-ink"
+                @click="closeAll"
+              >
+                {{ item.name }}
+              </RouterLink>
+            </div>
+          </div>
+
+          <button
+            v-if="canInstall"
+            type="button"
+            class="ml-2 inline-flex items-center gap-1.5 rounded-md border border-ink px-2.5 py-1.5 font-mono text-xs font-medium text-ink transition-colors hover:bg-ink hover:text-paper"
+            @click="installApp"
+          >
+            <Download :size="13" /> Install
+          </button>
         </nav>
 
-        <div class="flex xl:hidden">
+        <div class="flex items-center gap-2 lg:hidden">
           <button
-            @click="isMenuOpen = !isMenuOpen"
+            v-if="canInstall"
+            type="button"
+            class="inline-flex items-center gap-1 rounded-md border border-ink px-2.5 py-1.5 font-mono text-xs font-medium text-ink"
+            @click="installApp"
+          >
+            <Download :size="13" /> Install
+          </button>
+          <button
             type="button"
             class="inline-flex items-center justify-center p-2 text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             aria-controls="mobile-menu"
             :aria-expanded="isMenuOpen"
+            @click="isMenuOpen = !isMenuOpen"
           >
             <span class="sr-only">Open menu</span>
             <Menu v-if="!isMenuOpen" :size="22" />
@@ -70,18 +194,29 @@ const navLinks = [
       leave-from-class="opacity-100"
       leave-to-class="opacity-0"
     >
-      <div v-show="isMenuOpen" id="mobile-menu" class="border-t border-line bg-paper xl:hidden">
-        <div class="divide-y divide-line px-4">
-          <RouterLink
-            v-for="link in navLinks"
-            :key="link.path"
-            :to="link.path"
-            class="block py-3 text-base text-muted"
-            active-class="!text-ink font-medium"
-            @click="isMenuOpen = false"
-          >
-            {{ link.name }}
-          </RouterLink>
+      <div
+        v-show="isMenuOpen"
+        id="mobile-menu"
+        class="max-h-[calc(100vh-3.5rem)] overflow-y-auto border-t border-line bg-paper lg:hidden"
+      >
+        <div class="grid gap-5 px-4 py-5 sm:grid-cols-2">
+          <div v-for="group in navGroups" :key="group.label">
+            <p class="mb-2 font-mono text-[11px] uppercase tracking-wider text-muted">
+              {{ group.label }}
+            </p>
+            <div class="divide-y divide-line border-y border-line">
+              <RouterLink
+                v-for="item in group.items"
+                :key="item.path"
+                :to="item.path"
+                class="block py-2.5 text-sm text-ink/80"
+                active-class="!text-accent font-semibold"
+                @click="closeAll"
+              >
+                {{ item.name }}
+              </RouterLink>
+            </div>
+          </div>
         </div>
       </div>
     </transition>

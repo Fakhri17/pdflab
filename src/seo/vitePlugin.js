@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import {
   DEFAULT_OG_IMAGE,
@@ -128,6 +128,86 @@ ${entries}
 `
 }
 
+function collectAssetUrls(outDir) {
+  const assetsDir = resolve(outDir, 'assets')
+  if (!existsSync(assetsDir)) return []
+  return readdirSync(assetsDir)
+    .filter((file) => /\.(js|mjs|css|wasm|woff2?)$/i.test(file))
+    .map((file) => `/assets/${file}`)
+}
+
+function buildServiceWorker(outDir) {
+  const version = `pdflab-${Date.now().toString(36)}`
+  const precacheUrls = [
+    '/',
+    '/index.html',
+    '/favicon.svg',
+    '/favicon.ico',
+    '/apple-touch-icon.png',
+    '/site.webmanifest',
+    ...TOOL_LIST.map((tool) => tool.path),
+    ...collectAssetUrls(outDir),
+  ]
+
+  return `const CACHE_NAME = ${JSON.stringify(version)}
+const PRECACHE_URLS = ${JSON.stringify(precacheUrls)}
+const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com']
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)).then(() => self.skipWaiting()),
+  )
+})
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim()),
+  )
+})
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event
+  if (request.method !== 'GET') return
+
+  const url = new URL(request.url)
+  const isSameOrigin = url.origin === self.location.origin
+  const isFont = FONT_HOSTS.includes(url.hostname)
+  if (!isSameOrigin && !isFont) return
+
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone()
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy))
+          }
+          return response
+        })
+        .catch(() => caches.match(request).then((cached) => cached || caches.match('/index.html'))),
+    )
+    return
+  }
+
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      if (cached) return cached
+      return fetch(request).then((response) => {
+        if (response.ok && (isSameOrigin || isFont)) {
+          const copy = response.clone()
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy))
+        }
+        return response
+      })
+    }),
+  )
+})
+`
+}
+
 export function pdflabSeoPlugin() {
   let outDir = 'dist'
 
@@ -161,6 +241,9 @@ export function pdflabSeoPlugin() {
         `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`,
         'utf-8',
       )
+
+      const swPath = resolve(outDir, 'sw.js')
+      writeFileSync(swPath, buildServiceWorker(outDir), 'utf-8')
     },
   }
 }

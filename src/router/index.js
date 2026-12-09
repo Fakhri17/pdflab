@@ -96,6 +96,30 @@ const router = createRouter({
       meta: { seoKey: 'forms' },
     },
     {
+      path: '/nup',
+      name: 'nup',
+      component: () => import('@/views/NupView.vue'),
+      meta: { seoKey: 'nup' },
+    },
+    {
+      path: '/redact',
+      name: 'redact',
+      component: () => import('@/views/RedactView.vue'),
+      meta: { seoKey: 'redact' },
+    },
+    {
+      path: '/unlock',
+      name: 'unlock',
+      component: () => import('@/views/UnlockView.vue'),
+      meta: { seoKey: 'unlock' },
+    },
+    {
+      path: '/compare',
+      name: 'compare',
+      component: () => import('@/views/CompareView.vue'),
+      meta: { seoKey: 'compare' },
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('@/views/NotFoundView.vue'),

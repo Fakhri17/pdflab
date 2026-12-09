@@ -9,10 +9,14 @@ export const TOOL_ORDER = [
   'compress',
   'crop',
   'resize',
+  'nup',
   'watermark',
   'page-numbers',
   'sign',
+  'redact',
   'forms',
+  'unlock',
+  'compare',
   'images-to-pdf',
   'pdf-to-image',
   'extract-text',
@@ -25,12 +29,12 @@ export const HOME_FAQS = [
     a: 'No. Every tool in pdflab runs entirely inside your browser using JavaScript and WebAssembly. Your files never leave your device.',
   },
   {
-    q: 'Is pdflab free to use without registration?',
-    a: 'Yes. All 14 PDF tools are completely free with no account, no watermark added to your exports, and no daily file count limits.',
+    q: 'Does pdflab work offline?',
+    a: 'Yes. pdflab is an installable Progressive Web App (PWA). Once loaded, all 18 PDF tools work completely offline without an internet connection.',
   },
   {
-    q: 'Does pdflab work on mobile and desktop browsers?',
-    a: 'Yes. pdflab works in modern Chrome, Firefox, Safari, and Edge on desktop and mobile devices.',
+    q: 'Is pdflab free to use without registration?',
+    a: 'Yes. All 18 PDF tools are completely free with no account, no watermark added to your exports, and no daily file count limits.',
   },
 ]
 
@@ -518,6 +522,142 @@ export const SEO_ROUTES = {
       },
     ],
     related: ['forms', 'watermark', 'compress'],
+    priority: '0.8',
+    changefreq: 'monthly',
+  },
+  nup: {
+    key: 'nup',
+    path: '/nup',
+    name: 'N-Up Layout',
+    navLabel: 'N-Up',
+    cardDescription: 'Combine 2, 4, or 6 PDF pages onto a single sheet.',
+    title: 'N-Up PDF Layout Free — Put 2, 4 or 6 Pages per Sheet | pdflab',
+    description:
+      'Arrange 2, 4, or 6 PDF pages onto one sheet for handouts and paper-saving prints. Choose A4, A5, Letter, or Legal with margins, gaps, and live preview.',
+    heading: 'N-Up Layout',
+    intro: 'Place 2, 4, or 6 PDF pages onto a single sheet for compact handouts and paper-saving prints.',
+    steps: [
+      'Drop or choose a PDF file to preview the tiled sheet layout.',
+      'Select 2-up, 4-up, or 6-up, pick paper size, sheet orientation, margin, page gap, and reading order.',
+      'Browse sheets in the live preview and click Download PDF.',
+    ],
+    faqs: [
+      {
+        q: 'Does N-Up keep text sharp for printing?',
+        a: 'Yes. Source PDF pages are embedded as vector pages rather than raster images, so text remains crisp when printed.',
+      },
+      {
+        q: 'What paper sizes are available for N-Up sheets?',
+        a: 'You can generate sheets in A4, A5, Letter, or Legal in either landscape or portrait orientation.',
+      },
+      {
+        q: 'Can I add borders between tiled pages?',
+        a: 'Yes. Keep "Draw thin border around each page" enabled to clearly separate mini-pages on each sheet.',
+      },
+    ],
+    related: ['resize', 'crop', 'compress'],
+    priority: '0.8',
+    changefreq: 'monthly',
+  },
+  redact: {
+    key: 'redact',
+    path: '/redact',
+    name: 'Redact & Annotate',
+    navLabel: 'Redact',
+    cardDescription: 'Permanently black out sensitive info, highlight, or add notes.',
+    title: 'Redact & Annotate PDF Free — Permanent Blackout | pdflab',
+    description:
+      'Permanently redact sensitive information from PDFs, highlight passages, or add text notes directly in your browser. Redacted pages are burned in locally.',
+    heading: 'Redact & Annotate',
+    intro: 'Permanently black out sensitive info, highlight passages, or add text notes directly on your PDF.',
+    steps: [
+      'Upload a PDF file to view interactive pages.',
+      'Choose Redact to drag solid blackout boxes over sensitive data, Highlight to mark key passages, or Text to place notes.',
+      'Click Download PDF — pages with redactions are flattened locally so hidden text cannot be copied.',
+    ],
+    faqs: [
+      {
+        q: 'Can someone copy text hidden behind a black redaction box?',
+        a: 'No. Every page containing a redaction box is permanently rasterized after painting the blackout, completely destroying underlying text and vectors.',
+      },
+      {
+        q: 'What happens to pages that only have highlights or no edits?',
+        a: 'Pages without redaction boxes are copied losslessly so all vector text stays sharp and selectable.',
+      },
+      {
+        q: 'Is my confidential PDF uploaded anywhere during redaction?',
+        a: 'Never. All rendering and redaction happens 100% locally in your browser.',
+      },
+    ],
+    related: ['sign', 'metadata', 'compress'],
+    priority: '0.9',
+    changefreq: 'monthly',
+  },
+  unlock: {
+    key: 'unlock',
+    path: '/unlock',
+    name: 'Unlock PDF',
+    navLabel: 'Unlock',
+    cardDescription: 'Open password-protected PDFs and remove restrictions.',
+    title: 'Unlock PDF Online Free — Remove Password Locally | pdflab',
+    description:
+      'Decrypt password-protected PDFs or remove print and copy restrictions right in your browser. Your password and document never leave your device.',
+    heading: 'Unlock PDF',
+    intro: 'Open password-protected PDFs or remove printing and copying restrictions locally in your browser.',
+    steps: [
+      'Select your protected PDF — pdflab automatically checks whether it requires a password or only has permission restrictions.',
+      'Enter the document password if prompted to preview the unlocked file.',
+      'Click Download Unlocked PDF to save a password-free copy (then continue directly in any other pdflab tool).',
+    ],
+    faqs: [
+      {
+        q: 'Is my PDF password sent to a server?',
+        a: 'No. Decryption happens strictly inside your browser memory using pdf.js — neither your file nor your password ever leaves your device.',
+      },
+      {
+        q: 'Can pdflab unlock a PDF if I forgot the open password?',
+        a: 'If a PDF only has owner/permission restrictions (no open password), pdflab removes them immediately. If it requires a user open password, you must know the password to decrypt it.',
+      },
+      {
+        q: 'Can I split or merge the PDF right after unlocking it?',
+        a: 'Yes. After downloading, use the "Continue in another tool" bar to send the unlocked PDF straight to Split, Merge, Compress, or Sign.',
+      },
+    ],
+    related: ['split', 'merge', 'redact'],
+    priority: '0.9',
+    changefreq: 'monthly',
+  },
+  compare: {
+    key: 'compare',
+    path: '/compare',
+    name: 'Compare PDF',
+    navLabel: 'Compare',
+    cardDescription: 'Spot visual and text differences between two PDFs.',
+    title: 'Compare PDF Files Online Free — Visual & Text Diff | pdflab',
+    description:
+      'Compare two PDF versions side by side, inspect pixel-level visual diff overlays, and review line-by-line text changes — 100% privately in your browser.',
+    heading: 'Compare PDF',
+    intro: 'Spot visual and text differences between two versions of a PDF side by side.',
+    steps: [
+      'Drop or choose your Original PDF (A) and Revised PDF (B).',
+      'Switch between Side by side, Visual diff overlay, and line-by-line Text diff modes.',
+      'Step through pages to review exact visual difference percentages and added or removed lines.',
+    ],
+    faqs: [
+      {
+        q: 'What do the red and green highlights mean in Visual diff mode?',
+        a: 'Red highlights pixels present only in the Original (PDF A), while green highlights content added or changed in the Revised document (PDF B).',
+      },
+      {
+        q: 'Can I compare PDFs with a different number of pages?',
+        a: 'Yes. Compare PDF navigates up to the longer document length and clearly notes when a page exists in only one version.',
+      },
+      {
+        q: 'Are both documents compared locally without uploading?',
+        a: 'Yes. Both files are rendered and diffed directly in your browser.',
+      },
+    ],
+    related: ['extract-text', 'merge', 'redact'],
     priority: '0.8',
     changefreq: 'monthly',
   },
