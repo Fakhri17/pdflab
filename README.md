@@ -21,6 +21,10 @@ npm run dev
 
 All PDF reading, thumbnail rendering, splitting, zipping, and downloading happens locally in the browser.
 
+## Credits
+
+Domain by Dahono
+
 ## License
 
 This project is dual-licensed under either the [MIT License](LICENSE-MIT) or the [GNU General Public License v3.0](LICENSE-GPL), at your option.
