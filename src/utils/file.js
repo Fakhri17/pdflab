@@ -43,6 +43,10 @@ export function validatePdfFile(file) {
   return ''
 }
 
+export function isPasswordError(message) {
+  return /password-protected|password required|encrypted/i.test(String(message || ''))
+}
+
 export function getPdfErrorMessage(caught) {
   const message = caught?.message || ''
   if (/password|encrypted/i.test(message)) return 'This PDF is password-protected and cannot be processed.'

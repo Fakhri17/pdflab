@@ -2,13 +2,26 @@
 import AppHeader from '@/components/layout/AppHeader.vue'
 import CommandPalette from '@/components/shared/CommandPalette.vue'
 import ContinueInTools from '@/components/shared/ContinueInTools.vue'
+import { useHandoffStore } from '@/stores/useHandoffStore'
+
+const handoff = useHandoffStore()
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-paper text-ink">
+  <div
+    class="flex min-h-screen flex-col bg-paper text-ink"
+    :class="{ 'pb-44 sm:pb-32': handoff.hasOutput }"
+  >
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-paper focus:outline-2 focus:outline-offset-2 focus:outline-accent"
+    >
+      Skip to main content
+    </a>
+
     <AppHeader />
 
-    <main class="grow">
+    <main id="main-content" class="grow">
       <RouterView />
     </main>
 

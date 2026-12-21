@@ -1,7 +1,6 @@
 <script setup>
 import { onUnmounted, ref } from 'vue'
 import {
-  AlertCircle,
   ArrowLeftRight,
   Check,
   ChevronLeft,
@@ -19,6 +18,7 @@ import {
 import UploadZone from '@/components/shared/UploadZone.vue'
 import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
+import ErrorAlert from '@/components/shared/ErrorAlert.vue'
 import { useCompareStore } from '@/stores/useCompareStore'
 import { useReceiveHandoff } from '@/composables/useToolHandoff'
 import { pluralize } from '@/utils/format'
@@ -114,6 +114,7 @@ onUnmounted(() => {
             <UploadZone
               v-else
               :multiple="false"
+              :enable-paste="!store.fileA"
               drop-label="Drop Original PDF"
               upload-label="Choose PDF A"
               @files="store.setFile('A', $event)"
@@ -149,6 +150,7 @@ onUnmounted(() => {
             <UploadZone
               v-else
               :multiple="false"
+              :enable-paste="Boolean(store.fileA) && !store.fileB"
               drop-label="Drop Revised PDF"
               upload-label="Choose PDF B"
               @files="store.setFile('B', $event)"
@@ -160,14 +162,7 @@ onUnmounted(() => {
           <Loader label="Loading PDF..." />
         </div>
 
-        <div
-          v-if="store.error"
-          class="mt-4 flex items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-sm text-accent"
-          role="alert"
-        >
-          <AlertCircle :size="19" class="mt-0.5 shrink-0" />
-          <p>{{ store.error }}</p>
-        </div>
+        <ErrorAlert :message="store.error" class="mt-4" />
       </section>
       <ToolSeoSection tool="compare" />
     </template>
@@ -343,13 +338,7 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <div
-          v-if="store.error"
-          class="mb-5 flex items-start gap-2 rounded-md border border-accent/30 bg-accent/5 p-3 text-sm text-accent"
-          role="alert"
-        >
-          <AlertCircle :size="17" class="mt-0.5 shrink-0" />{{ store.error }}
-        </div>
+        <ErrorAlert :message="store.error" compact class="mb-5" />
 
         <div
           v-if="store.mode === 'side-by-side'"

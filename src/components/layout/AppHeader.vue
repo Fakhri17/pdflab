@@ -10,6 +10,10 @@ const { canInstall, isOffline, installApp } = usePwa()
 const isMenuOpen = ref(false)
 const openGroup = ref(null)
 const navEl = ref(null)
+const isApplePlatform =
+  typeof navigator !== 'undefined' &&
+  /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent)
+const searchShortcut = isApplePlatform ? '⌘ K' : 'Ctrl K'
 
 const navGroups = computed(() =>
   TOOL_CATEGORIES.map((category) => ({
@@ -122,12 +126,14 @@ onUnmounted(() => {
           <button
             type="button"
             class="ml-2 inline-flex items-center gap-2 rounded-md border border-line bg-sheet px-2.5 py-1.5 text-xs text-muted transition-colors hover:border-ink hover:text-ink"
-            title="Search tools (Ctrl+K)"
+            :title="`Search tools (${searchShortcut})`"
             @click="openSearch"
           >
             <Search :size="13" />
             <span>Search</span>
-            <kbd class="rounded border border-line bg-paper px-1 font-mono text-[10px]">Ctrl K</kbd>
+            <kbd class="rounded border border-line bg-paper px-1 font-mono text-[10px]">{{
+              searchShortcut
+            }}</kbd>
           </button>
 
           <button

@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
-  AlertCircle,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -19,12 +18,15 @@ import UploadZone from '@/components/shared/UploadZone.vue'
 import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
+import ErrorAlert from '@/components/shared/ErrorAlert.vue'
 import { useRedactStore } from '@/stores/useRedactStore'
 import { useReceiveHandoff } from '@/composables/useToolHandoff'
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
 import { pluralize } from '@/utils/format'
 
 const store = useRedactStore()
 useReceiveHandoff(store.addFile)
+useUnsavedGuard(() => store.hasUnsavedChanges)
 
 const activeTool = ref('redact')
 const highlightColors = [
@@ -246,14 +248,7 @@ onUnmounted(() => {
           your PDF.
         </p>
         <div class="mt-10"><UploadZone :multiple="false" @files="store.addFile" /></div>
-        <div
-          v-if="store.error"
-          class="mt-4 flex items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-sm text-accent"
-          role="alert"
-        >
-          <AlertCircle :size="19" class="mt-0.5 shrink-0" />
-          <p>{{ store.error }}</p>
-        </div>
+        <ErrorAlert :message="store.error" class="mt-4" />
       </section>
       <ToolSeoSection tool="redact" />
     </template>
@@ -601,13 +596,7 @@ onUnmounted(() => {
               label="Applying changes..."
             />
 
-            <div
-              v-if="store.error"
-              class="flex items-start gap-2 rounded-md border border-accent/30 bg-accent/5 p-3 text-sm text-accent"
-              role="alert"
-            >
-              <AlertCircle :size="17" class="mt-0.5 shrink-0" />{{ store.error }}
-            </div>
+            <ErrorAlert :message="store.error" :file="store.file" compact />
 
             <button
               type="button"

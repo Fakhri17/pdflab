@@ -16,6 +16,7 @@ import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
 import PdfPreviewModal from '@/components/shared/PdfPreviewModal.vue'
+import ErrorAlert from '@/components/shared/ErrorAlert.vue'
 import { useMergeStore } from '@/stores/useMergeStore'
 import { useReceiveHandoff } from '@/composables/useToolHandoff'
 import { pluralize } from '@/utils/format'
@@ -98,14 +99,7 @@ function formatSize(bytes) {
       </section>
       <section class="mx-auto mt-10 max-w-3xl">
         <UploadZone @files="handleFiles" />
-        <div
-          v-if="store.error"
-          class="mt-4 flex items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-left text-sm text-accent"
-          role="alert"
-        >
-          <AlertCircle :size="19" class="mt-0.5 shrink-0" />
-          <p>{{ store.error }}</p>
-        </div>
+        <ErrorAlert :message="store.error" class="mt-4" />
       </section>
       <ToolSeoSection tool="merge" />
     </template>
@@ -206,8 +200,9 @@ function formatSize(bytes) {
                 <div class="absolute right-3 top-3 z-10 flex gap-1">
                   <button
                     v-if="file.status === 'ready'"
-                    class="rounded-md bg-sheet/95 p-1.5 text-muted opacity-0 transition group-hover:opacity-100 hover:bg-line/50 hover:text-ink focus:opacity-100"
+                    class="rounded-md bg-sheet/95 p-1.5 text-muted opacity-100 transition [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 hover:bg-line/50 hover:text-ink focus:opacity-100"
                     title="View larger preview"
+                    aria-label="View larger preview"
                     @mousedown.stop
                     @click.stop="openPreview(file)"
                   >
@@ -288,14 +283,7 @@ function formatSize(bytes) {
         </div>
       </section>
 
-      <div
-        v-if="store.error"
-        class="mx-auto mt-4 flex max-w-4xl items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-sm text-accent"
-        role="alert"
-      >
-        <AlertCircle :size="19" class="mt-0.5 shrink-0" />
-        <p>{{ store.error }}</p>
-      </div>
+      <ErrorAlert :message="store.error" class="mx-auto mt-4 max-w-4xl" />
       <p class="mx-auto mt-4 max-w-4xl px-4 text-center text-sm text-muted">
         {{ pluralize(readyCount, 'PDF') }} · {{ pluralize(store.totalPages, 'page') }} total
         <span v-if="readyCount < 2" class="font-semibold text-amber-600">

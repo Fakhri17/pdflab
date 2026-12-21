@@ -1,9 +1,10 @@
 <script setup>
 import { onUnmounted } from 'vue'
-import { AlertCircle, Download, Eraser, RotateCcw } from '@lucide/vue'
+import { Download, Eraser, RotateCcw } from '@lucide/vue'
 import UploadZone from '@/components/shared/UploadZone.vue'
 import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
+import ErrorAlert from '@/components/shared/ErrorAlert.vue'
 import { METADATA_FIELDS } from '@/composables/usePdfMetadata'
 import { useMetadataStore } from '@/stores/useMetadataStore'
 import { useReceiveHandoff } from '@/composables/useToolHandoff'
@@ -33,14 +34,7 @@ onUnmounted(store.reset)
           Edit or remove the title, author, and other info stored in your PDF.
         </p>
         <div class="mt-10"><UploadZone :multiple="false" @files="store.addFile" /></div>
-        <div
-          v-if="store.error"
-          class="mt-4 flex items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-sm text-accent"
-          role="alert"
-        >
-          <AlertCircle :size="19" class="mt-0.5 shrink-0" />
-          <p>{{ store.error }}</p>
-        </div>
+        <ErrorAlert :message="store.error" class="mt-4" />
       </section>
       <ToolSeoSection tool="metadata" />
     </template>
@@ -105,13 +99,7 @@ onUnmounted(store.reset)
 
           <p class="text-xs text-muted">Empty fields will be removed from the file.</p>
 
-          <div
-            v-if="store.error"
-            class="flex items-start gap-2 rounded-md border border-accent/30 bg-accent/5 p-3 text-sm text-accent"
-            role="alert"
-          >
-            <AlertCircle :size="17" class="mt-0.5 shrink-0" />{{ store.error }}
-          </div>
+          <ErrorAlert :message="store.error" :file="store.file" compact />
 
           <div class="flex flex-col gap-2 sm:flex-row sm:justify-end">
             <button

@@ -10,6 +10,7 @@ export const useFormStore = defineStore('form', () => {
   const file = ref(null)
   const fields = ref([])
   const values = reactive({})
+  const savedValuesSnapshot = ref('')
   const flatten = ref(true)
   const pageCount = ref(0)
   const currentPage = ref(1)
@@ -26,6 +27,9 @@ export const useFormStore = defineStore('form', () => {
 
   const hasFile = computed(() => Boolean(file.value))
   const hasFields = computed(() => fields.value.length > 0)
+  const hasUnsavedChanges = computed(
+    () => hasFields.value && JSON.stringify(values) !== savedValuesSnapshot.value,
+  )
 
   function setPreview(url) {
     if (preview.value.startsWith('blob:')) URL.revokeObjectURL(preview.value)
@@ -92,6 +96,7 @@ export const useFormStore = defineStore('form', () => {
       })
       pageCount.value = initialPreview.pageCount
       currentPage.value = 1
+      savedValuesSnapshot.value = JSON.stringify(values)
       setPreview(initialPreview.image)
     } catch (caught) {
       reset()
@@ -117,6 +122,7 @@ export const useFormStore = defineStore('form', () => {
       const blob = await fillForm(file.value, { ...values }, { flatten: flatten.value })
       const filename = `${baseFileName(file.value)}-filled.pdf`
       saveAs(blob, filename)
+      savedValuesSnapshot.value = JSON.stringify(values)
       useHandoffStore().setOutput(blob, filename, 'forms')
     } catch (caught) {
       error.value = getPdfErrorMessage(caught)
@@ -132,6 +138,7 @@ export const useFormStore = defineStore('form', () => {
     file.value = null
     fields.value = []
     clearValues()
+    savedValuesSnapshot.value = ''
     flatten.value = true
     pageCount.value = 0
     currentPage.value = 1
@@ -157,6 +164,7 @@ export const useFormStore = defineStore('form', () => {
     previewError,
     hasFile,
     hasFields,
+    hasUnsavedChanges,
     addFile,
     goToPage,
     process,

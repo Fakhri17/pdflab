@@ -13,6 +13,7 @@ export const useOrganizeStore = defineStore('organize', () => {
   const file = ref(null)
   const pages = ref([])
   const originalPages = ref([])
+  const lastSavedSignature = ref('')
   const isLoading = ref(false)
   const isProcessing = ref(false)
   const processProgress = ref(0)
@@ -34,6 +35,12 @@ export const useOrganizeStore = defineStore('organize', () => {
       (page, index) =>
         page.deleted || page.rotation !== 0 || page.id !== originalPages.value[index]?.id,
     ),
+  )
+  const currentSignature = computed(() =>
+    pages.value.map((page) => `${page.id}:${page.rotation}:${page.deleted}`).join('|'),
+  )
+  const hasUnsavedChanges = computed(
+    () => Boolean(pages.value.length) && currentSignature.value !== lastSavedSignature.value,
   )
 
   function getPdfErrorMessage(caught) {
@@ -105,6 +112,7 @@ export const useOrganizeStore = defineStore('organize', () => {
         deleted: false,
       }))
       originalPages.value = pages.value.map((page) => ({ id: page.id }))
+      lastSavedSignature.value = currentSignature.value
       entry.status = 'ready'
       entry.progress = 100
       outputName.value = `${candidate.name.replace(/\.pdf$/i, '')}-organized.pdf`
@@ -162,6 +170,7 @@ export const useOrganizeStore = defineStore('organize', () => {
         processProgress.value = progress
       })
       saveAs(blob, outputName.value)
+      lastSavedSignature.value = currentSignature.value
       useHandoffStore().setOutput(blob, outputName.value, 'organize')
       processProgress.value = 100
     } catch (caught) {
@@ -176,6 +185,7 @@ export const useOrganizeStore = defineStore('organize', () => {
     file.value = null
     pages.value = []
     originalPages.value = []
+    lastSavedSignature.value = ''
     error.value = ''
     isLoading.value = false
     isProcessing.value = false
@@ -195,6 +205,7 @@ export const useOrganizeStore = defineStore('organize', () => {
     activePageCount,
     canProcess,
     hasChanges,
+    hasUnsavedChanges,
     isLoading,
     isProcessing,
     processProgress,

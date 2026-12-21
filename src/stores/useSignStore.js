@@ -44,6 +44,7 @@ export const useSignStore = defineStore('sign', () => {
   const savedSignatures = ref(loadSavedSignatures())
   const placements = ref([])
   const selectedId = ref(null)
+  const hasUnsavedChanges = ref(false)
   const isLoading = ref(false)
   const isRendering = ref(false)
   const isProcessing = ref(false)
@@ -159,6 +160,7 @@ export const useSignStore = defineStore('sign', () => {
       0,
       Math.max(0, 1 - heightFraction(placement, placement.width)),
     )
+    hasUnsavedChanges.value = true
   }
 
   function place(image, rect) {
@@ -174,6 +176,7 @@ export const useSignStore = defineStore('sign', () => {
     if (!rect) updatePlacement(placement.id, { width: placement.width })
     selectedId.value = placement.id
     lastSignature.value = image
+    hasUnsavedChanges.value = true
     error.value = ''
   }
 
@@ -244,12 +247,14 @@ export const useSignStore = defineStore('sign', () => {
       })
       added += 1
     }
+    if (added > 0) hasUnsavedChanges.value = true
     return added
   }
 
   function removePlacement(id) {
     placements.value = placements.value.filter((item) => item.id !== id)
     if (selectedId.value === id) selectedId.value = null
+    hasUnsavedChanges.value = placements.value.length > 0
   }
 
   async function process() {
@@ -260,6 +265,7 @@ export const useSignStore = defineStore('sign', () => {
       const blob = await signPdf(file.value, placements.value)
       const filename = `${baseFileName(file.value)}-signed.pdf`
       saveAs(blob, filename)
+      hasUnsavedChanges.value = false
       useHandoffStore().setOutput(blob, filename, 'sign')
     } catch (caught) {
       error.value = getPdfErrorMessage(caught)
@@ -283,6 +289,7 @@ export const useSignStore = defineStore('sign', () => {
     lastSignature.value = null
     placements.value = []
     selectedId.value = null
+    hasUnsavedChanges.value = false
     isLoading.value = false
     isRendering.value = false
     isProcessing.value = false
@@ -300,6 +307,7 @@ export const useSignStore = defineStore('sign', () => {
     pagePlacements,
     selectedId,
     selected,
+    hasUnsavedChanges,
     isLoading,
     isRendering,
     isProcessing,

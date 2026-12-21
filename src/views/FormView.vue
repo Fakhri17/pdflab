@@ -1,15 +1,18 @@
 <script setup>
 import { onUnmounted } from 'vue'
-import { AlertCircle, ChevronLeft, ChevronRight, Download, RotateCcw } from '@lucide/vue'
+import { ChevronLeft, ChevronRight, Download, RotateCcw } from '@lucide/vue'
 import UploadZone from '@/components/shared/UploadZone.vue'
 import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
+import ErrorAlert from '@/components/shared/ErrorAlert.vue'
 import { useFormStore } from '@/stores/useFormStore'
 import { useReceiveHandoff } from '@/composables/useToolHandoff'
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
 import { pluralize } from '@/utils/format'
 
 const store = useFormStore()
 useReceiveHandoff(store.addFile)
+useUnsavedGuard(() => store.hasUnsavedChanges)
 
 function fieldLabel(name) {
   const last = name.split('.').pop() || name
@@ -39,14 +42,7 @@ onUnmounted(store.reset)
           Fill out PDF forms without printing them first.
         </p>
         <div class="mt-10"><UploadZone :multiple="false" @files="store.addFile" /></div>
-        <div
-          v-if="store.error"
-          class="mt-4 flex items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-sm text-accent"
-          role="alert"
-        >
-          <AlertCircle :size="19" class="mt-0.5 shrink-0" />
-          <p>{{ store.error }}</p>
-        </div>
+        <ErrorAlert :message="store.error" class="mt-4" />
       </section>
       <ToolSeoSection tool="forms" />
     </template>
@@ -245,13 +241,7 @@ onUnmounted(store.reset)
               </label>
             </div>
 
-            <div
-              v-if="store.error"
-              class="flex items-start gap-2 rounded-md border border-accent/30 bg-accent/5 p-3 text-sm text-accent"
-              role="alert"
-            >
-              <AlertCircle :size="17" class="mt-0.5 shrink-0" />{{ store.error }}
-            </div>
+            <ErrorAlert :message="store.error" :file="store.file" compact />
 
             <button
               :disabled="store.isProcessing"

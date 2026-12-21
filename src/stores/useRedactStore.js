@@ -21,6 +21,7 @@ export const useRedactStore = defineStore('redact', () => {
   const undoStack = ref([])
   const redoStack = ref([])
   const selectedId = ref(null)
+  const hasUnsavedChanges = ref(false)
   const isLoading = ref(false)
   const isRendering = ref(false)
   const isProcessing = ref(false)
@@ -59,6 +60,7 @@ export const useRedactStore = defineStore('redact', () => {
     if (!undoStack.value.length) return
     redoStack.value.push(snapshot())
     annotations.value = undoStack.value.pop()
+    hasUnsavedChanges.value = annotations.value.length > 0
     if (selectedId.value && !annotations.value.some((item) => item.id === selectedId.value)) {
       selectedId.value = null
     }
@@ -68,6 +70,7 @@ export const useRedactStore = defineStore('redact', () => {
     if (!redoStack.value.length) return
     undoStack.value.push(snapshot())
     annotations.value = redoStack.value.pop()
+    hasUnsavedChanges.value = annotations.value.length > 0
     if (selectedId.value && !annotations.value.some((item) => item.id === selectedId.value)) {
       selectedId.value = null
     }
@@ -154,6 +157,7 @@ export const useRedactStore = defineStore('redact', () => {
     }
     annotations.value.push(entry)
     selectedId.value = entry.id
+    hasUnsavedChanges.value = true
     error.value = ''
     return entry
   }
@@ -165,6 +169,7 @@ export const useRedactStore = defineStore('redact', () => {
     const height = entry.height || 0
     entry.x = clamp(x, 0, Math.max(0, 1 - width))
     entry.y = clamp(y, 0, Math.max(0, 1 - height))
+    hasUnsavedChanges.value = true
   }
 
   function resizeAnnotation(id, box) {
@@ -178,6 +183,7 @@ export const useRedactStore = defineStore('redact', () => {
     entry.y = top
     entry.width = right - left
     entry.height = bottom - top
+    hasUnsavedChanges.value = true
   }
 
   function removeAnnotation(id) {
@@ -185,6 +191,7 @@ export const useRedactStore = defineStore('redact', () => {
     commitHistory()
     annotations.value = annotations.value.filter((item) => item.id !== id)
     if (selectedId.value === id) selectedId.value = null
+    hasUnsavedChanges.value = annotations.value.length > 0
   }
 
   function clearPage() {
@@ -192,6 +199,7 @@ export const useRedactStore = defineStore('redact', () => {
     commitHistory()
     annotations.value = annotations.value.filter((item) => item.page !== currentPage.value)
     selectedId.value = null
+    hasUnsavedChanges.value = annotations.value.length > 0
   }
 
   async function process() {
@@ -206,6 +214,7 @@ export const useRedactStore = defineStore('redact', () => {
       const suffix = redactedPageCount.value > 0 ? 'redacted' : 'annotated'
       const filename = `${baseFileName(file.value)}-${suffix}.pdf`
       saveAs(blob, filename)
+      hasUnsavedChanges.value = false
       useHandoffStore().setOutput(blob, filename, 'redact')
     } catch (caught) {
       error.value = getPdfErrorMessage(caught)
@@ -227,6 +236,7 @@ export const useRedactStore = defineStore('redact', () => {
     undoStack.value = []
     redoStack.value = []
     selectedId.value = null
+    hasUnsavedChanges.value = false
     isLoading.value = false
     isRendering.value = false
     isProcessing.value = false
@@ -244,6 +254,7 @@ export const useRedactStore = defineStore('redact', () => {
     pageAnnotations,
     selectedId,
     redactedPageCount,
+    hasUnsavedChanges,
     isLoading,
     isRendering,
     isProcessing,

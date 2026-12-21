@@ -23,6 +23,7 @@ import PdfPreviewModal from '@/components/shared/PdfPreviewModal.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
 import UploadZone from '@/components/shared/UploadZone.vue'
 import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
+import ErrorAlert from '@/components/shared/ErrorAlert.vue'
 import { COMPRESS_LEVELS, useCompressStore } from '@/stores/useCompressStore'
 import { useReceiveHandoff } from '@/composables/useToolHandoff'
 import { pluralize } from '@/utils/format'
@@ -116,9 +117,7 @@ function handleDrop(event) {
         </p>
         <section class="mt-10">
           <UploadZone hint="Large files take longer" @files="handleFiles" />
-          <div v-if="store.error" class="mt-4 flex items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-sm text-accent" role="alert">
-            <AlertCircle :size="19" class="mt-0.5 shrink-0" /> {{ store.error }}
-          </div>
+          <ErrorAlert :message="store.error" class="mt-4" />
         </section>
         <ToolSeoSection tool="compress" />
       </section>
@@ -253,7 +252,7 @@ function handleDrop(event) {
           </article>
         </div>
         <div v-if="store.completedFiles.length > 1 && !store.isProcessing" class="mt-6 flex justify-end"><button class="inline-flex items-center gap-2 rounded-md bg-ink px-5 py-3 text-sm font-semibold text-paper hover:bg-accent" @click="store.downloadAll"><Download :size="17" /> Download all (ZIP)</button></div>
-        <div v-if="store.error" class="mt-5 flex items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-sm text-accent" role="alert"><AlertCircle :size="19" class="mt-0.5 shrink-0" /> {{ store.error }}</div>
+        <ErrorAlert :message="store.error" class="mt-5" />
       </section>
     </template>
   </div>

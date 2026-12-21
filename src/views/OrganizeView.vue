@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onUnmounted, ref } from 'vue'
 import {
-  AlertCircle,
   ArrowRight,
   GripVertical,
   Plus,
@@ -17,12 +16,15 @@ import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
 import PdfPreviewModal from '@/components/shared/PdfPreviewModal.vue'
+import ErrorAlert from '@/components/shared/ErrorAlert.vue'
 import { useOrganizeStore } from '@/stores/useOrganizeStore'
 import { useReceiveHandoff } from '@/composables/useToolHandoff'
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
 import { pluralize } from '@/utils/format'
 
 const store = useOrganizeStore()
 useReceiveHandoff(store.addFile)
+useUnsavedGuard(() => store.hasUnsavedChanges)
 
 onUnmounted(() => {
   store.reset()
@@ -70,14 +72,7 @@ function handleFiles(fileList, input) {
 
       <section class="mx-auto mt-10 max-w-3xl">
         <UploadZone :multiple="false" @files="handleFiles" />
-        <div
-          v-if="store.error"
-          class="mt-4 flex items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-left text-sm text-accent"
-          role="alert"
-        >
-          <AlertCircle :size="19" class="mt-0.5 shrink-0" />
-          <p>{{ store.error }}</p>
-        </div>
+        <ErrorAlert :message="store.error" class="mt-4" />
       </section>
       <ToolSeoSection tool="organize" />
     </template>
@@ -125,11 +120,11 @@ function handleFiles(fileList, input) {
             >
               <RotateCcw :size="17" /> Reset
             </button>
-            <label class="hidden items-center gap-2 text-sm text-ink/75 2xl:flex">
+            <label class="flex items-center gap-2 text-sm text-ink/75">
               Output name
               <input
                 :value="store.outputName.replace(/\.pdf$/i, '')"
-                class="h-10 w-48 rounded-md border border-line px-3 text-sm font-medium outline-none focus:border-ink"
+                class="h-10 w-40 rounded-md border border-line px-3 text-sm font-medium outline-none focus:border-ink sm:w-48"
                 @change="store.setOutputName($event.target.value)"
               />
             </label>
@@ -182,7 +177,7 @@ function handleFiles(fileList, input) {
                   {{ index + 1 }}
                 </div>
                 <div
-                  class="absolute right-3 top-3 z-10 flex gap-1 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100"
+                  class="absolute right-3 top-3 z-10 flex gap-1 opacity-100 transition [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-within:opacity-100"
                 >
                   <button
                     class="rounded-md bg-sheet/95 p-1.5 text-muted transition hover:bg-line/50 hover:text-ink"
@@ -241,14 +236,7 @@ function handleFiles(fileList, input) {
         </div>
       </section>
 
-      <div
-        v-if="store.error"
-        class="mx-auto mt-4 flex max-w-4xl items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-sm text-accent"
-        role="alert"
-      >
-        <AlertCircle :size="19" class="mt-0.5 shrink-0" />
-        <p>{{ store.error }}</p>
-      </div>
+      <ErrorAlert :message="store.error" :file="store.file" class="mx-auto mt-4 max-w-4xl" />
       <ProgressBar
         v-if="store.isProcessing"
         class="mx-auto mt-4 max-w-4xl px-4"

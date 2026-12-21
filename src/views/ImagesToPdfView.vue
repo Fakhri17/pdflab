@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import {
   AlertCircle,
   ArrowRight,
@@ -28,7 +28,28 @@ const marginOptions = [
 ]
 const acceptedImages = 'image/png,image/jpeg,image/webp,image/avif,.png,.jpg,.jpeg,.webp,.avif'
 
+function handleWorkspacePaste(event) {
+  if (!store.hasFiles) return
+  const target = event.target
+  if (
+    target &&
+    (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+  ) {
+    return
+  }
+  const images = Array.from(event.clipboardData?.files || []).filter(
+    (file) =>
+      /^image\/(png|jpeg|webp|avif)$/i.test(file.type) ||
+      /\.(png|jpe?g|webp|avif)$/i.test(file.name),
+  )
+  if (!images.length) return
+  event.preventDefault()
+  handleFiles(images)
+}
+
+onMounted(() => window.addEventListener('paste', handleWorkspacePaste))
 onUnmounted(() => {
+  window.removeEventListener('paste', handleWorkspacePaste)
   store.reset()
 })
 const isDraggingFiles = ref(false)
@@ -90,7 +111,8 @@ function rotateImage(id) {
         <UploadZone
           :accept="acceptedImages"
           upload-label="Choose images"
-          drop-label="Drop images here"
+          drop-label="Drop or paste images here"
+          hint="JPG, PNG, WebP, AVIF · Max 20 MB per file · Paste screenshots with Ctrl+V"
           @files="handleFiles"
         />
         <div
@@ -293,7 +315,7 @@ function rotateImage(id) {
                   @change="handleFiles($event.target.files)" /></label></template
           ></Draggable>
           <p class="mt-7 text-center text-sm text-muted">
-            Drag to reorder.
+            Drag to reorder · Paste more images anytime with Ctrl+V.
           </p>
         </div>
       </section>
