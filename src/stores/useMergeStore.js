@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { saveAs } from 'file-saver'
 import { usePdfMerge } from '@/composables/usePdfMerge'
 import { usePdfRender } from '@/composables/usePdfRender'
+import { useHandoffStore } from '@/stores/useHandoffStore'
 import { createId } from '@/utils/format'
 import { LARGE_FILE_SIZE, MAX_FILE_SIZE } from '@/utils/file'
 
@@ -121,6 +122,7 @@ export const useMergeStore = defineStore('merge', () => {
         processProgress.value = progress
       })
       saveAs(blob, outputName.value)
+      useHandoffStore().setOutput(blob, outputName.value, 'merge')
       processProgress.value = 100
     } catch (caught) {
       error.value = getPdfErrorMessage(caught)

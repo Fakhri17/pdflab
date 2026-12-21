@@ -1,17 +1,21 @@
 <script setup>
 import { onUnmounted } from 'vue'
-import { AlertCircle, Download, RotateCcw } from '@lucide/vue'
+import { AlertCircle, ChevronLeft, ChevronRight, Download, RotateCcw } from '@lucide/vue'
 import UploadZone from '@/components/shared/UploadZone.vue'
 import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
 import { usePdfToImageStore } from '@/stores/usePdfToImageStore'
+import { useReceiveHandoff } from '@/composables/useToolHandoff'
 import { pluralize } from '@/utils/format'
 
 const store = usePdfToImageStore()
+useReceiveHandoff(store.addFile)
+
 const formats = [
   { value: 'jpg', label: 'JPG' },
   { value: 'png', label: 'PNG' },
+  { value: 'webp', label: 'WebP' },
 ]
 const qualities = [
   { value: 72, label: 'Low', hint: '72 dpi' },
@@ -30,7 +34,7 @@ onUnmounted(store.reset)
           PDF to Image<span class="text-accent">.</span>
         </h1>
         <p class="mt-4 text-base leading-7 text-muted">
-          Save each PDF page as a JPG or PNG image.
+          Save each PDF page as a JPG, PNG, or WebP image.
         </p>
         <div class="mt-10"><UploadZone :multiple="false" @files="store.addFile" /></div>
         <div
@@ -69,25 +73,56 @@ onUnmounted(store.reset)
           <Loader label="Reading PDF..." />
         </div>
         <div v-else class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <section
-            class="flex min-h-[420px] flex-col items-center justify-center gap-3 rounded-md border border-line bg-line/25 p-6"
-          >
-            <img
-              v-if="store.preview"
-              :src="store.preview"
-              alt="First page preview"
-              class="max-h-[560px] max-w-full border border-line bg-white object-contain"
-            />
-            <p class="font-mono text-xs text-muted">Page 1</p>
+          <section class="flex min-h-[420px] flex-col rounded-md border border-line bg-line/25">
+            <div
+              class="flex items-center justify-between gap-3 border-b border-line bg-sheet px-4 py-2.5"
+            >
+              <span class="font-mono text-xs text-muted">Page preview</span>
+              <div class="flex items-center gap-2 font-mono text-xs text-muted">
+                <button
+                  type="button"
+                  class="rounded-md border border-line bg-sheet p-1.5 text-ink transition-colors hover:border-ink disabled:opacity-30"
+                  :disabled="store.currentPage <= 1 || store.isRendering"
+                  title="Previous page"
+                  @click="store.goToPage(store.currentPage - 1)"
+                >
+                  <ChevronLeft :size="15" />
+                </button>
+                <span class="min-w-14 text-center">
+                  {{ store.currentPage }} / {{ store.pageCount }}
+                </span>
+                <button
+                  type="button"
+                  class="rounded-md border border-line bg-sheet p-1.5 text-ink transition-colors hover:border-ink disabled:opacity-30"
+                  :disabled="store.currentPage >= store.pageCount || store.isRendering"
+                  title="Next page"
+                  @click="store.goToPage(store.currentPage + 1)"
+                >
+                  <ChevronRight :size="15" />
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-1 flex-col items-center justify-center gap-3 p-6">
+              <img
+                v-if="store.preview"
+                :src="store.preview"
+                :alt="`Page ${store.currentPage} preview`"
+                class="max-h-[560px] max-w-full border border-line bg-white object-contain transition-opacity"
+                :class="{ 'opacity-65': store.isRendering }"
+              />
+              <p class="font-mono text-xs text-muted">Page {{ store.currentPage }}</p>
+            </div>
           </section>
 
-          <section class="space-y-6 rounded-md border border-line bg-sheet p-5 sm:p-6">
+          <section class="space-y-6 self-start rounded-md border border-line bg-sheet p-5 sm:p-6">
             <fieldset>
               <legend class="mb-2 text-sm font-medium text-ink/80">Format</legend>
-              <div class="grid grid-cols-2 gap-2">
+              <div class="grid grid-cols-3 gap-2">
                 <button
                   v-for="format in formats"
                   :key="format.value"
+                  type="button"
                   class="rounded-md border px-3 py-2.5 text-sm font-medium transition-colors"
                   :class="
                     store.options.format === format.value
@@ -102,11 +137,12 @@ onUnmounted(store.reset)
             </fieldset>
 
             <fieldset>
-              <legend class="mb-2 text-sm font-medium text-ink/80">Quality</legend>
+              <legend class="mb-2 text-sm font-medium text-ink/80">Resolution</legend>
               <div class="grid grid-cols-3 gap-2">
                 <button
                   v-for="quality in qualities"
                   :key="quality.value"
+                  type="button"
                   class="rounded-md border px-3 py-2 text-sm font-medium transition-colors"
                   :class="
                     store.options.dpi === quality.value
@@ -120,6 +156,18 @@ onUnmounted(store.reset)
                 </button>
               </div>
             </fieldset>
+
+            <label v-if="store.options.format !== 'png'" class="block text-sm font-medium text-ink/80">
+              Image quality <span class="font-mono text-xs font-normal text-muted">{{ store.options.quality }}%</span>
+              <input
+                v-model.number="store.options.quality"
+                type="range"
+                min="40"
+                max="100"
+                step="2"
+                class="mt-2 w-full accent-ink"
+              />
+            </label>
 
             <label class="block text-sm font-medium text-ink/80">
               Pages <span class="font-normal text-muted">(blank = all)</span>

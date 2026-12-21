@@ -18,9 +18,11 @@ import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
 import PdfPreviewModal from '@/components/shared/PdfPreviewModal.vue'
 import { useOrganizeStore } from '@/stores/useOrganizeStore'
+import { useReceiveHandoff } from '@/composables/useToolHandoff'
 import { pluralize } from '@/utils/format'
 
 const store = useOrganizeStore()
+useReceiveHandoff(store.addFile)
 
 onUnmounted(() => {
   store.reset()

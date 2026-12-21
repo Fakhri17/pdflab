@@ -1,8 +1,4 @@
-import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs'
-import pdfWorkerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
-import { readFileAsArrayBuffer } from '@/utils/file'
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
+import { loadPdfDocument } from '@/utils/pdfjs'
 
 function canvasToBlobUrl(canvas) {
   return new Promise((resolve, reject) => {
@@ -20,7 +16,50 @@ function canvasToBlobUrl(canvas) {
   })
 }
 
+async function renderDocumentPage(pdf, pageNumber, previewWidth = 900, maxScale = 3, maxDpr = 2) {
+  const safePageNumber = Math.min(pdf.numPages, Math.max(1, pageNumber))
+  const page = await pdf.getPage(safePageNumber)
+  const canvas = document.createElement('canvas')
+  try {
+    const baseViewport = page.getViewport({ scale: 1 })
+    const scale = Math.min(maxScale, previewWidth / baseViewport.width)
+    const viewport = page.getViewport({ scale })
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('Your browser does not support canvas rendering.')
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, maxDpr)
+
+    canvas.width = Math.ceil(viewport.width * pixelRatio)
+    canvas.height = Math.ceil(viewport.height * pixelRatio)
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
+
+    await page.render({ canvasContext: context, viewport }).promise
+    const image = await canvasToBlobUrl(canvas)
+
+    return {
+      number: safePageNumber,
+      image,
+      pageCount: pdf.numPages,
+      width: viewport.width,
+      height: viewport.height,
+      baseWidth: baseViewport.width,
+      baseHeight: baseViewport.height,
+    }
+  } finally {
+    canvas.width = 0
+    canvas.height = 0
+    page.cleanup()
+  }
+}
+
 export function usePdfRender() {
+  async function openPdf(file) {
+    return loadPdfDocument(file)
+  }
+
+  async function renderLoadedPage(pdf, pageNumber, previewWidth = 900) {
+    return renderDocumentPage(pdf, pageNumber, previewWidth, 3, 2)
+  }
+
   async function renderPdf(
     file,
     onProgress,
@@ -32,92 +71,47 @@ export function usePdfRender() {
     if (!file || file.size === 0) throw new Error('The PDF file is empty or cannot be read.')
 
     onPhase?.('reading')
-    const data = new Uint8Array(await readFileAsArrayBuffer(file))
-
     onPhase?.('parsing')
-    const pdf = await pdfjsLib.getDocument({ data }).promise
-    const pages = Array.from({ length: Math.min(pdf.numPages, pageLimit) })
-    const pagesToRender = pages.length
-    let nextPageNumber = 1
-    let completedPages = 0
-    onPhase?.('rendering', pagesToRender)
-    onProgress?.(0, pagesToRender)
+    const pdf = await loadPdfDocument(file)
 
-    async function renderNextPage() {
-      while (nextPageNumber <= pagesToRender) {
-        const pageNumber = nextPageNumber
-        nextPageNumber += 1
+    try {
+      const pages = Array.from({ length: Math.min(pdf.numPages, pageLimit) })
+      const pagesToRender = pages.length
+      let nextPageNumber = 1
+      let completedPages = 0
+      onPhase?.('rendering', pagesToRender)
+      onProgress?.(0, pagesToRender)
 
-        const page = await pdf.getPage(pageNumber)
-        const baseViewport = page.getViewport({ scale: 1 })
-        const scale = Math.min(2.5, previewWidth / baseViewport.width)
-        const viewport = page.getViewport({ scale })
-        const canvas = document.createElement('canvas')
-        const context = canvas.getContext('2d')
-        if (!context) throw new Error('Your browser does not support canvas rendering.')
-        const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5)
+      async function renderNextPage() {
+        while (nextPageNumber <= pagesToRender) {
+          const pageNumber = nextPageNumber
+          nextPageNumber += 1
 
-        canvas.width = Math.ceil(viewport.width * pixelRatio)
-        canvas.height = Math.ceil(viewport.height * pixelRatio)
-        canvas.style.width = `${viewport.width}px`
-        canvas.style.height = `${viewport.height}px`
-        context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
-
-        await page.render({ canvasContext: context, viewport }).promise
-        const renderedPage = {
-          number: pageNumber,
-          image: await canvasToBlobUrl(canvas),
-          width: viewport.width,
-          height: viewport.height,
-          baseWidth: baseViewport.width,
-          baseHeight: baseViewport.height,
+          const renderedPage = await renderDocumentPage(pdf, pageNumber, previewWidth, 2.5, 1.5)
+          pages[pageNumber - 1] = renderedPage
+          completedPages += 1
+          onPage?.(renderedPage)
+          onProgress?.(completedPages, pagesToRender)
         }
-        canvas.width = 0
-        canvas.height = 0
-        pages[pageNumber - 1] = renderedPage
-        completedPages += 1
-        onPage?.(renderedPage)
-        onProgress?.(completedPages, pagesToRender)
-        page.cleanup()
       }
+
+      const renderConcurrency = Math.min(3, pagesToRender)
+      await Promise.all(Array.from({ length: renderConcurrency }, () => renderNextPage()))
+
+      return { pageCount: pdf.numPages, pages }
+    } finally {
+      await pdf.loadingTask.destroy()
     }
-
-    const renderConcurrency = Math.min(3, pagesToRender)
-    await Promise.all(Array.from({ length: renderConcurrency }, () => renderNextPage()))
-
-    return { pageCount: pdf.numPages, pages }
   }
 
   async function renderPage(file, pageNumber, previewWidth = 900) {
-    if (!file || file.size === 0) throw new Error('The PDF file is empty or cannot be read.')
-    const data = new Uint8Array(await readFileAsArrayBuffer(file))
-    const pdf = await pdfjsLib.getDocument({ data }).promise
-    const safePageNumber = Math.min(pdf.numPages, Math.max(1, pageNumber))
-    const page = await pdf.getPage(safePageNumber)
-    const baseViewport = page.getViewport({ scale: 1 })
-    const scale = Math.min(3, previewWidth / baseViewport.width)
-    const viewport = page.getViewport({ scale })
-    const canvas = document.createElement('canvas')
-    const context = canvas.getContext('2d')
-    if (!context) throw new Error('Your browser does not support canvas rendering.')
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2)
-    canvas.width = Math.ceil(viewport.width * pixelRatio)
-    canvas.height = Math.ceil(viewport.height * pixelRatio)
-    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
-    await page.render({ canvasContext: context, viewport }).promise
-    const image = await canvasToBlobUrl(canvas)
-    canvas.width = 0
-    canvas.height = 0
-    page.cleanup()
-    return {
-      image,
-      pageCount: pdf.numPages,
-      width: viewport.width,
-      height: viewport.height,
-      baseWidth: baseViewport.width,
-      baseHeight: baseViewport.height,
+    const pdf = await loadPdfDocument(file)
+    try {
+      return await renderDocumentPage(pdf, pageNumber, previewWidth, 3, 2)
+    } finally {
+      await pdf.loadingTask.destroy()
     }
   }
 
-  return { renderPdf, renderPage }
+  return { openPdf, renderLoadedPage, renderPdf, renderPage }
 }

@@ -3,7 +3,13 @@ import { defineStore } from 'pinia'
 import { saveAs } from 'file-saver'
 import { usePdfRender } from '@/composables/usePdfRender'
 import { usePdfPageNumbers } from '@/composables/usePdfPageNumbers'
-import { baseFileName, getPdfErrorMessage, validatePdfFile } from '@/utils/file'
+import { useHandoffStore } from '@/stores/useHandoffStore'
+import {
+  baseFileName,
+  getPdfErrorMessage,
+  readFileAsArrayBuffer,
+  validatePdfFile,
+} from '@/utils/file'
 import { selectedPageList } from '@/utils/pageRange'
 
 export const usePageNumbersStore = defineStore('page-numbers', () => {
@@ -13,18 +19,24 @@ export const usePageNumbersStore = defineStore('page-numbers', () => {
   const previewPage = ref(1)
   const previewError = ref('')
   const isLoading = ref(false)
+  const isRenderingPreview = ref(false)
   const isProcessing = ref(false)
   const progress = ref(0)
   const error = ref('')
   const options = reactive({
     position: 'bottom-center',
     format: 'plain',
+    customTemplate: '— {n} —',
+    fontFamily: 'Helvetica',
+    color: '#1a1a1a',
+    margin: 28,
     start: 1,
     fontSize: 11,
     pages: '',
   })
   const { renderPage } = usePdfRender()
-  const { addPageNumbers } = usePdfPageNumbers()
+  const { addPageNumbers, previewPageNumber } = usePdfPageNumbers()
+  let cachedBytes = null
   let previewTimer = null
   let previewRequest = 0
 
@@ -51,8 +63,13 @@ export const usePageNumbersStore = defineStore('page-numbers', () => {
     file.value = candidate
     isLoading.value = true
     try {
-      const result = await renderPage(candidate, 1, 720)
+      const [buffer, result] = await Promise.all([
+        readFileAsArrayBuffer(candidate),
+        renderPage(candidate, 1, 720),
+      ])
+      cachedBytes = new Uint8Array(buffer)
       pageCount.value = result.pageCount
+      previewPage.value = 1
       setPreview(result.image)
     } catch (caught) {
       reset()
@@ -61,33 +78,43 @@ export const usePageNumbersStore = defineStore('page-numbers', () => {
     } finally {
       isLoading.value = false
     }
-    schedulePreview()
+    schedulePreview(0)
   }
 
   async function refreshPreview() {
-    if (!file.value || isLoading.value || isProcessing.value || !selectedPages.value.length) return
+    if (!cachedBytes || isLoading.value || isProcessing.value) return
     const request = ++previewRequest
+    isRenderingPreview.value = true
     try {
-      const { blob, firstPage } = await addPageNumbers(file.value, options)
-      const result = await renderPage(blob, firstPage, 720)
+      const blob = await previewPageNumber(cachedBytes, previewPage.value, pageCount.value, options)
+      const result = await renderPage(blob, 1, 720)
       if (request !== previewRequest) {
         URL.revokeObjectURL(result.image)
         return
       }
       setPreview(result.image)
-      previewPage.value = firstPage
       previewError.value = ''
     } catch (caught) {
       if (request === previewRequest) previewError.value = getPdfErrorMessage(caught)
+    } finally {
+      if (request === previewRequest) isRenderingPreview.value = false
     }
   }
 
-  function schedulePreview() {
+  function schedulePreview(delay = 160) {
     if (previewTimer) window.clearTimeout(previewTimer)
-    previewTimer = window.setTimeout(refreshPreview, 200)
+    previewTimer = window.setTimeout(refreshPreview, delay)
   }
 
-  watch(options, schedulePreview, { deep: true })
+  function goToPage(pageNumber) {
+    if (!pageCount.value) return
+    const target = Math.min(pageCount.value, Math.max(1, pageNumber))
+    if (target === previewPage.value) return
+    previewPage.value = target
+    schedulePreview(0)
+  }
+
+  watch(options, () => schedulePreview(160), { deep: true })
 
   async function process() {
     if (!canProcess.value) {
@@ -101,7 +128,9 @@ export const usePageNumbersStore = defineStore('page-numbers', () => {
       const { blob } = await addPageNumbers(file.value, options, (value) => {
         progress.value = value
       })
-      saveAs(blob, `${baseFileName(file.value)}-numbered.pdf`)
+      const filename = `${baseFileName(file.value)}-numbered.pdf`
+      saveAs(blob, filename)
+      useHandoffStore().setOutput(blob, filename, 'page-numbers')
     } catch (caught) {
       error.value = getPdfErrorMessage(caught)
     } finally {
@@ -113,11 +142,13 @@ export const usePageNumbersStore = defineStore('page-numbers', () => {
     if (previewTimer) window.clearTimeout(previewTimer)
     previewRequest += 1
     setPreview('')
+    cachedBytes = null
     file.value = null
     pageCount.value = 0
     previewPage.value = 1
     previewError.value = ''
     isLoading.value = false
+    isRenderingPreview.value = false
     isProcessing.value = false
     progress.value = 0
     error.value = ''
@@ -130,6 +161,7 @@ export const usePageNumbersStore = defineStore('page-numbers', () => {
     previewPage,
     previewError,
     isLoading,
+    isRenderingPreview,
     isProcessing,
     progress,
     error,
@@ -138,6 +170,7 @@ export const usePageNumbersStore = defineStore('page-numbers', () => {
     selectedPages,
     canProcess,
     addFile,
+    goToPage,
     process,
     reset,
   }

@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { saveAs } from 'file-saver'
 import JSZip from 'jszip'
 import { usePdfCompress } from '@/composables/usePdfCompress'
+import { useHandoffStore } from '@/stores/useHandoffStore'
 import { createId } from '@/utils/format'
 
 export const COMPRESS_LEVELS = {
@@ -133,6 +134,10 @@ export const useCompressStore = defineStore('compress', () => {
         }
       }
       processProgress.value = 100
+      if (completedFiles.value.length === 1) {
+        const entry = completedFiles.value[0]
+        useHandoffStore().setOutput(entry.result.blob, `compressed-${entry.name}`, 'compress')
+      }
     } finally {
       currentFileName.value = ''
       isProcessing.value = false
@@ -140,7 +145,10 @@ export const useCompressStore = defineStore('compress', () => {
   }
 
   function downloadResult(entry) {
-    if (entry?.result?.blob) saveAs(entry.result.blob, `compressed-${entry.name}`)
+    if (!entry?.result?.blob) return
+    const filename = `compressed-${entry.name}`
+    saveAs(entry.result.blob, filename)
+    useHandoffStore().setOutput(entry.result.blob, filename, 'compress')
   }
 
   async function downloadAll() {

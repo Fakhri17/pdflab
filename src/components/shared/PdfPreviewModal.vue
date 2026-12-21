@@ -14,13 +14,16 @@ const props = defineProps({
   deleteLabel: { type: String, default: 'Delete item' },
 })
 const emit = defineEmits(['close', 'rotate', 'remove', 'page-change'])
-const { renderPage } = usePdfRender()
+const { openPdf, renderLoadedPage } = usePdfRender()
 const image = ref('')
 const loading = ref(false)
 const error = ref('')
 const pageCount = ref(0)
 const currentPage = ref(props.page)
 let imageUrl = ''
+let activePdf = null
+let activeFile = null
+let loadRequest = 0
 
 function clearImage() {
   if (imageUrl.startsWith('blob:')) URL.revokeObjectURL(imageUrl)
@@ -28,25 +31,58 @@ function clearImage() {
   image.value = ''
 }
 
+async function destroyActivePdf() {
+  const doc = activePdf
+  activePdf = null
+  activeFile = null
+  if (doc) {
+    try {
+      await doc.loadingTask.destroy()
+    } catch {
+      // Ignore cleanup errors on already-closed documents.
+    }
+  }
+}
+
 async function loadPage() {
+  const request = ++loadRequest
   clearImage()
   if (!props.file) return
   loading.value = true
   error.value = ''
   try {
-    const result = await renderPage(props.file, currentPage.value, 1400)
+    if (!activePdf || activeFile !== props.file) {
+      await destroyActivePdf()
+      const opened = await openPdf(props.file)
+      if (request !== loadRequest) {
+        await opened.loadingTask.destroy()
+        return
+      }
+      activePdf = opened
+      activeFile = props.file
+    }
+
+    const result = await renderLoadedPage(activePdf, currentPage.value, 1400)
+    if (request !== loadRequest) {
+      URL.revokeObjectURL(result.image)
+      return
+    }
     imageUrl = result.image
     image.value = imageUrl
     pageCount.value = result.pageCount
   } catch (caught) {
-    error.value = caught?.message || 'Failed to render the page preview.'
+    if (request === loadRequest) {
+      error.value = caught?.message || 'Failed to render the page preview.'
+    }
   } finally {
-    loading.value = false
+    if (request === loadRequest) loading.value = false
   }
 }
 
 function close() {
+  loadRequest += 1
   clearImage()
+  destroyActivePdf()
   emit('close')
 }
 function changePage(delta) {
@@ -62,6 +98,7 @@ function remove() {
   close()
 }
 function handleKeydown(event) {
+  if (!props.open) return
   if (event.key === 'Escape') close()
   if (event.key === 'ArrowLeft' && currentPage.value > 1) changePage(-1)
   if (event.key === 'ArrowRight' && currentPage.value < pageCount.value) changePage(1)
@@ -69,18 +106,24 @@ function handleKeydown(event) {
 
 watch(
   () => [props.open, props.file, props.page],
-  () => {
-    if (props.open) {
+  ([isOpen]) => {
+    if (isOpen) {
       currentPage.value = props.page
       loadPage()
+    } else {
+      loadRequest += 1
+      clearImage()
+      destroyActivePdf()
     }
   },
   { immediate: true },
 )
 onMounted(() => window.addEventListener('keydown', handleKeydown))
 onUnmounted(() => {
+  loadRequest += 1
   window.removeEventListener('keydown', handleKeydown)
   clearImage()
+  destroyActivePdf()
 })
 </script>
 

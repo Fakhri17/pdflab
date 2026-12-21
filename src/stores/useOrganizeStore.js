@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { saveAs } from 'file-saver'
 import { usePdfOrganize } from '@/composables/usePdfOrganize'
 import { usePdfRender } from '@/composables/usePdfRender'
+import { useHandoffStore } from '@/stores/useHandoffStore'
 import { createId } from '@/utils/format'
 import { LARGE_FILE_SIZE, MAX_FILE_SIZE } from '@/utils/file'
 
@@ -161,6 +162,7 @@ export const useOrganizeStore = defineStore('organize', () => {
         processProgress.value = progress
       })
       saveAs(blob, outputName.value)
+      useHandoffStore().setOutput(blob, outputName.value, 'organize')
       processProgress.value = 100
     } catch (caught) {
       error.value = getPdfErrorMessage(caught)

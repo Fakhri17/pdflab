@@ -14,10 +14,19 @@ import UploadZone from '@/components/shared/UploadZone.vue'
 import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
+import { IMAGE_PAGE_SIZES } from '@/composables/useImagesToPdf'
 import { useImagesToPdfStore } from '@/stores/useImagesToPdfStore'
 import { pluralize } from '@/utils/format'
 
 const store = useImagesToPdfStore()
+const pageSizes = Object.entries(IMAGE_PAGE_SIZES)
+const marginOptions = [
+  { value: 0, label: 'None' },
+  { value: 6, label: 'Small (6 mm)' },
+  { value: 12, label: 'Medium (12 mm)' },
+  { value: 20, label: 'Large (20 mm)' },
+]
+const acceptedImages = 'image/png,image/jpeg,image/webp,image/avif,.png,.jpg,.jpeg,.webp,.avif'
 
 onUnmounted(() => {
   store.reset()
@@ -74,12 +83,12 @@ function rotateImage(id) {
           Images to PDF<span class="text-accent">.</span>
         </h1>
         <p class="mt-4 text-base leading-7 text-muted">
-          Turn JPG or PNG photos into a single PDF.
+          Turn JPG, PNG, WebP, or AVIF photos into a single PDF.
         </p>
       </section>
       <section class="mx-auto mt-10 max-w-3xl">
         <UploadZone
-          accept="image/png,image/jpeg,.png,.jpg,.jpeg"
+          :accept="acceptedImages"
           upload-label="Choose images"
           drop-label="Drop images here"
           @files="handleFiles"
@@ -109,7 +118,7 @@ function rotateImage(id) {
               class="inline-flex cursor-pointer items-center gap-2 rounded-md border border-line bg-sheet px-3 py-2 text-sm font-medium text-ink/80 transition hover:border-muted/40 hover:text-ink"
               ><Plus :size="17" /> Add images<input
                 type="file"
-                accept="image/png,image/jpeg,.png,.jpg,.jpeg"
+                :accept="acceptedImages"
                 multiple
                 class="hidden"
                 @change="handleFiles($event.target.files)" /></label
@@ -133,12 +142,13 @@ function rotateImage(id) {
                 v-model="store.pageSize"
                 class="h-10 rounded-md border border-line bg-sheet px-3 text-sm font-medium text-ink/80 outline-none focus:border-ink"
               >
-                <option value="fit">Fit to image</option>
-                <option value="a4">A4</option>
+                <option v-for="[key, item] in pageSizes" :key="key" :value="key">
+                  {{ item.label }}
+                </option>
               </select></label
             >
             <label
-              v-if="store.pageSize === 'a4'"
+              v-if="store.pageSize !== 'fit'"
               class="flex items-center gap-2 text-sm text-ink/75"
               >Orientation<select
                 v-model="store.orientation"
@@ -147,6 +157,18 @@ function rotateImage(id) {
                 <option value="auto">Auto per image</option>
                 <option value="portrait">Portrait</option>
                 <option value="landscape">Landscape</option>
+              </select></label
+            >
+            <label
+              v-if="store.pageSize !== 'fit'"
+              class="flex items-center gap-2 text-sm text-ink/75"
+              >Margin<select
+                v-model.number="store.marginMm"
+                class="h-10 rounded-md border border-line bg-sheet px-3 text-sm font-medium text-ink/80 outline-none focus:border-ink"
+              >
+                <option v-for="option in marginOptions" :key="option.value" :value="option.value">
+                  {{ option.label }}
+                </option>
               </select></label
             >
             <label class="flex items-center gap-2 text-sm text-ink/75"
@@ -265,7 +287,7 @@ function rotateImage(id) {
                 ><span><UploadCloud :size="28" class="mx-auto mb-3" />Add images</span
                 ><input
                   type="file"
-                  accept="image/png,image/jpeg,.png,.jpg,.jpeg"
+                  :accept="acceptedImages"
                   multiple
                   class="hidden"
                   @change="handleFiles($event.target.files)" /></label></template

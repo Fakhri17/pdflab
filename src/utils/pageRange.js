@@ -1,11 +1,13 @@
 export function parsePageRange(value, pageCount) {
   if (!value?.trim()) return new Set(Array.from({ length: pageCount }, (_, index) => index + 1))
   const selected = new Set()
-  for (const part of value.split(',')) {
-    const [startText, endText] = part.trim().split('-').map(Number)
-    if (!Number.isFinite(startText)) continue
-    const start = Math.max(1, Math.min(pageCount, startText))
-    const end = Number.isFinite(endText) ? Math.max(start, Math.min(pageCount, endText)) : start
+  for (const rawPart of value.split(',')) {
+    const part = rawPart.trim()
+    if (!part) continue
+    const match = part.match(/^(\d+)(?:\s*-\s*(\d+))?$/)
+    if (!match) continue
+    const start = Math.max(1, Math.min(pageCount, Number(match[1])))
+    const end = match[2] ? Math.max(start, Math.min(pageCount, Number(match[2]))) : start
     for (let page = start; page <= end; page += 1) selected.add(page)
   }
   return selected

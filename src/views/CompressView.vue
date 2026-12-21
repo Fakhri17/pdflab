@@ -24,6 +24,7 @@ import ProgressBar from '@/components/shared/ProgressBar.vue'
 import UploadZone from '@/components/shared/UploadZone.vue'
 import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import { COMPRESS_LEVELS, useCompressStore } from '@/stores/useCompressStore'
+import { useReceiveHandoff } from '@/composables/useToolHandoff'
 import { pluralize } from '@/utils/format'
 
 const METHODS = {
@@ -33,6 +34,7 @@ const METHODS = {
 }
 
 const store = useCompressStore()
+useReceiveHandoff(store.addFiles)
 const isDraggingFiles = ref(false)
 const levelOptions = Object.entries(COMPRESS_LEVELS)
 const hasResults = computed(() => store.completedFiles.length > 0)

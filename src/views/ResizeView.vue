@@ -7,9 +7,11 @@ import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
 import { PAPER_SIZES } from '@/composables/usePdfResize'
 import { useResizeStore } from '@/stores/useResizeStore'
+import { useReceiveHandoff } from '@/composables/useToolHandoff'
 import { pluralize } from '@/utils/format'
 
 const store = useResizeStore()
+useReceiveHandoff(store.addFile)
 const sizes = Object.entries(PAPER_SIZES)
 const orientations = [
   { value: 'auto', label: 'Auto' },

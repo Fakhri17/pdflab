@@ -2,6 +2,8 @@
 import { onUnmounted } from 'vue'
 import {
   AlertCircle,
+  ChevronLeft,
+  ChevronRight,
   Download,
   Image as ImageIcon,
   RotateCcw,
@@ -12,8 +14,10 @@ import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
 import { useWatermarkStore } from '@/stores/useWatermarkStore'
+import { useReceiveHandoff } from '@/composables/useToolHandoff'
 
 const store = useWatermarkStore()
+useReceiveHandoff(store.addFile)
 function handlePdf(files) {
   store.addFile(files)
 }
@@ -65,22 +69,54 @@ onUnmounted(clear)
           <Loader label="Rendering first page preview..." />
         </div>
         <div v-else class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_480px]">
-          <section
-            class="flex min-h-[680px] items-center justify-center rounded-md border border-line bg-line/40 p-5 lg:p-8"
-          >
+          <section class="flex min-h-[680px] flex-col rounded-md border border-line bg-line/40">
             <div
-              v-if="store.preview"
-              class="relative max-h-[900px] max-w-full overflow-hidden bg-sheet"
+              class="flex items-center justify-between gap-3 border-b border-line bg-sheet px-4 py-2.5"
             >
-              <img
-                :src="store.preview || store.basePreview"
-                alt="First page preview"
-                class="block max-h-[900px] max-w-full object-contain"
-              />
+              <span class="font-mono text-xs text-muted">
+                Live preview<template v-if="store.isRenderingPreview"> · updating...</template>
+              </span>
+              <div class="flex items-center gap-2 font-mono text-xs text-muted">
+                <button
+                  type="button"
+                  class="rounded-md border border-line bg-sheet p-1.5 text-ink transition-colors hover:border-ink disabled:opacity-30"
+                  :disabled="store.currentPage <= 1"
+                  title="Previous page"
+                  @click="store.goToPage(store.currentPage - 1)"
+                >
+                  <ChevronLeft :size="15" />
+                </button>
+                <span class="min-w-14 text-center">
+                  {{ store.currentPage }} / {{ store.pageCount || 1 }}
+                </span>
+                <button
+                  type="button"
+                  class="rounded-md border border-line bg-sheet p-1.5 text-ink transition-colors hover:border-ink disabled:opacity-30"
+                  :disabled="store.currentPage >= store.pageCount"
+                  title="Next page"
+                  @click="store.goToPage(store.currentPage + 1)"
+                >
+                  <ChevronRight :size="15" />
+                </button>
+              </div>
             </div>
-            <p v-if="store.previewError" class="mt-3 max-w-lg text-center text-xs text-amber-700">
-              Could not update the watermark preview: {{ store.previewError }}
-            </p>
+
+            <div class="flex flex-1 flex-col items-center justify-center p-5 lg:p-8">
+              <div
+                v-if="store.preview"
+                class="relative max-h-[860px] max-w-full overflow-hidden bg-sheet"
+              >
+                <img
+                  :src="store.preview || store.basePreview"
+                  :alt="`Page ${store.currentPage} watermark preview`"
+                  class="block max-h-[860px] max-w-full object-contain transition-opacity"
+                  :class="{ 'opacity-70': store.isRenderingPreview }"
+                />
+              </div>
+              <p v-if="store.previewError" class="mt-3 max-w-lg text-center text-xs text-amber-700">
+                Could not update the watermark preview: {{ store.previewError }}
+              </p>
+            </div>
           </section>
 
           <section

@@ -1,21 +1,27 @@
 {
-  "name": "pdflab",
+  "id": "/",
+  "name": "pdflab — Private PDF Tools",
   "short_name": "pdflab",
-  "description": "Free private PDF tools that run 100% in your browser.",
+  "description": "Free private PDF tools that run 100% offline in your browser.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#f3f0e8",
   "theme_color": "#f3f0e8",
+  "categories": ["utilities", "productivity"],
   "icons": [
     {
       "src": "/favicon.svg",
       "sizes": "any",
-      "type": "image/svg+xml"
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     },
     {
       "src": "/apple-touch-icon.png",
       "sizes": "180x180",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }

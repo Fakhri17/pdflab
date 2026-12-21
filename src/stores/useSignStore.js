@@ -3,11 +3,36 @@ import { defineStore } from 'pinia'
 import { saveAs } from 'file-saver'
 import { usePdfRender } from '@/composables/usePdfRender'
 import { usePdfSign } from '@/composables/usePdfSign'
+import { useHandoffStore } from '@/stores/useHandoffStore'
+import { blobToDataUrl, dataUrlToBlob } from '@/features/sign/utils/signatureRender'
 import { baseFileName, getPdfErrorMessage, validatePdfFile } from '@/utils/file'
 import { createId } from '@/utils/format'
+import { selectedPageList } from '@/utils/pageRange'
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 const MIN_WIDTH = 0.04
+const SAVED_SIGNATURES_KEY = 'pdflab:saved-signatures'
+const MAX_SAVED_SIGNATURES = 6
+
+function loadSavedSignatures() {
+  try {
+    const raw = window.localStorage.getItem(SAVED_SIGNATURES_KEY)
+    const parsed = JSON.parse(raw || '[]')
+    return Array.isArray(parsed)
+      ? parsed.filter((item) => item?.id && item?.dataUrl && item?.width && item?.height)
+      : []
+  } catch {
+    return []
+  }
+}
+
+function persistSavedSignatures(items) {
+  try {
+    window.localStorage.setItem(SAVED_SIGNATURES_KEY, JSON.stringify(items))
+  } catch {
+    // Ignore storage quota errors in private browsing modes.
+  }
+}
 
 export const useSignStore = defineStore('sign', () => {
   const file = ref(null)
@@ -16,6 +41,7 @@ export const useSignStore = defineStore('sign', () => {
   const pageImage = ref('')
   const pageSize = ref({ width: 1, height: 1 })
   const lastSignature = ref(null)
+  const savedSignatures = ref(loadSavedSignatures())
   const placements = ref([])
   const selectedId = ref(null)
   const isLoading = ref(false)
@@ -141,6 +167,68 @@ export const useSignStore = defineStore('sign', () => {
     if (lastSignature.value) place(lastSignature.value)
   }
 
+  async function saveSelectedSignature() {
+    const item = selected.value?.image
+    if (!item?.blob) return
+    try {
+      const dataUrl = await blobToDataUrl(item.blob)
+      if (savedSignatures.value.some((saved) => saved.dataUrl === dataUrl)) return
+      const next = [
+        {
+          id: createId(),
+          dataUrl,
+          type: item.type,
+          width: item.width,
+          height: item.height,
+        },
+        ...savedSignatures.value,
+      ].slice(0, MAX_SAVED_SIGNATURES)
+      savedSignatures.value = next
+      persistSavedSignatures(next)
+    } catch {
+      error.value = 'Could not save signature locally.'
+    }
+  }
+
+  async function placeSavedSignature(saved) {
+    try {
+      const blob = await dataUrlToBlob(saved.dataUrl)
+      addSignature({ blob, type: saved.type || 'png', width: saved.width, height: saved.height })
+    } catch {
+      error.value = 'Could not load saved signature.'
+    }
+  }
+
+  function removeSavedSignature(id) {
+    savedSignatures.value = savedSignatures.value.filter((item) => item.id !== id)
+    persistSavedSignatures(savedSignatures.value)
+  }
+
+  function applySelectedToPages(pageRange) {
+    const source = selected.value
+    if (!source || pageCount.value <= 1) return 0
+    const targets = selectedPageList(pageRange, pageCount.value)
+    if (!targets.length) {
+      error.value = 'Page range is not valid.'
+      return 0
+    }
+    error.value = ''
+    let added = 0
+    for (const page of targets) {
+      if (page === source.page) continue
+      placements.value.push({
+        id: createId(),
+        page,
+        image: source.image,
+        x: source.x,
+        y: source.y,
+        width: source.width,
+      })
+      added += 1
+    }
+    return added
+  }
+
   function removePlacement(id) {
     placements.value = placements.value.filter((item) => item.id !== id)
     if (selectedId.value === id) selectedId.value = null
@@ -152,7 +240,9 @@ export const useSignStore = defineStore('sign', () => {
     isProcessing.value = true
     try {
       const blob = await signPdf(file.value, placements.value)
-      saveAs(blob, `${baseFileName(file.value)}-signed.pdf`)
+      const filename = `${baseFileName(file.value)}-signed.pdf`
+      saveAs(blob, filename)
+      useHandoffStore().setOutput(blob, filename, 'sign')
     } catch (caught) {
       error.value = getPdfErrorMessage(caught)
     } finally {
@@ -185,6 +275,7 @@ export const useSignStore = defineStore('sign', () => {
     currentPage,
     pageImage,
     lastSignature,
+    savedSignatures,
     placements,
     pagePlacements,
     selectedId,
@@ -199,6 +290,10 @@ export const useSignStore = defineStore('sign', () => {
     goToPage,
     addSignature,
     placeLastSignature,
+    saveSelectedSignature,
+    placeSavedSignature,
+    removeSavedSignature,
+    applySelectedToPages,
     updatePlacement,
     removePlacement,
     process,
