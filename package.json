@@ -1,6 +1,6 @@
 {
   "name": "pdflab",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "license": "(MIT OR GPL-3.0-only)",
   "type": "module",
