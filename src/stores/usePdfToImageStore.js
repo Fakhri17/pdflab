@@ -18,8 +18,10 @@ export const usePdfToImageStore = defineStore('pdf-to-image', () => {
   const progress = ref(0)
   const error = ref('')
   const options = reactive({ format: 'jpg', dpi: 150, quality: 92, pages: '' })
-  const { renderPage } = usePdfRender()
+  const { openPdf, renderLoadedPage } = usePdfRender()
   const { convertPdfToImages } = usePdfToImage()
+  let activePdf = null
+  let fileLoadRequest = 0
   let renderRequest = 0
 
   const hasFile = computed(() => Boolean(file.value))
@@ -33,11 +35,18 @@ export const usePdfToImageStore = defineStore('pdf-to-image', () => {
     preview.value = url
   }
 
+  async function destroyActivePdf() {
+    const doc = activePdf
+    activePdf = null
+    if (doc) await doc.loadingTask.destroy().catch(() => undefined)
+  }
+
   async function showPage(pageNumber) {
+    if (!activePdf) return
     const request = ++renderRequest
     isRendering.value = true
     try {
-      const result = await renderPage(file.value, pageNumber, 600)
+      const result = await renderLoadedPage(activePdf, pageNumber, 600)
       if (request !== renderRequest) {
         URL.revokeObjectURL(result.image)
         return
@@ -61,13 +70,22 @@ export const usePdfToImageStore = defineStore('pdf-to-image', () => {
     reset()
     file.value = candidate
     isLoading.value = true
+    const loadId = ++fileLoadRequest
     try {
+      const opened = await openPdf(candidate)
+      if (loadId !== fileLoadRequest) {
+        await opened.loadingTask.destroy()
+        return
+      }
+      activePdf = opened
       await showPage(1)
     } catch (caught) {
-      reset()
-      error.value = getPdfErrorMessage(caught)
+      if (loadId === fileLoadRequest) {
+        reset()
+        error.value = getPdfErrorMessage(caught)
+      }
     } finally {
-      isLoading.value = false
+      if (loadId === fileLoadRequest) isLoading.value = false
     }
   }
 
@@ -124,7 +142,9 @@ export const usePdfToImageStore = defineStore('pdf-to-image', () => {
   }
 
   function reset() {
+    fileLoadRequest += 1
     renderRequest += 1
+    destroyActivePdf()
     setPreview('')
     file.value = null
     pageCount.value = 0

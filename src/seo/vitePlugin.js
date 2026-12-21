@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import {
   DEFAULT_OG_IMAGE,
@@ -6,6 +6,7 @@ import {
   SEO_ROUTES,
   SITE_NAME,
   SITE_URL,
+  STATIC_PAGES,
   TOOL_LIST,
   buildStructuredData,
   getCanonicalUrl,
@@ -50,6 +51,7 @@ function buildHeadTags(routeMeta) {
     `<meta name="twitter:title" content="${escapeHtml(routeMeta.title)}">`,
     `<meta name="twitter:description" content="${escapeHtml(routeMeta.description)}">`,
     `<meta name="twitter:image" content="${escapeHtml(DEFAULT_OG_IMAGE)}">`,
+    `<meta name="twitter:image:alt" content="${escapeHtml(routeMeta.title)}">`,
   )
 
   if (schema) {
@@ -61,41 +63,66 @@ function buildHeadTags(routeMeta) {
   return lines.join('\n    ')
 }
 
-function buildStaticBody(routeMeta) {
-  const nav = TOOL_LIST.map(
-    (tool) => `<a href="${escapeHtml(tool.path)}">${escapeHtml(tool.name)}</a>`,
-  ).join(' ')
+function buildStaticShell(content) {
+  const footerLinks = [
+    ...TOOL_LIST.map(
+      (tool) => `<a href="${escapeHtml(tool.path)}" class="hover:text-ink">${escapeHtml(tool.name)}</a>`,
+    ),
+    `<a href="/privacy" class="hover:text-ink">Privacy &amp; Security</a>`,
+  ].join(' · ')
 
+  return `<div class="flex min-h-screen flex-col bg-paper text-ink"><header class="border-b border-ink bg-paper"><div class="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8"><a href="/" class="font-display text-2xl leading-none text-ink">pdflab<span class="text-accent">.</span></a></div></header><main class="mx-auto w-full max-w-7xl grow px-4 py-12 sm:px-6 lg:px-8">${content}</main><footer class="border-t border-ink px-4 py-6 font-mono text-xs text-muted"><div class="mx-auto max-w-7xl space-y-2"><p>${footerLinks}</p><p>© 2026 pdflab — your files never leave your device.</p></div></footer></div>`
+}
+
+function buildStaticBody(routeMeta) {
   if (routeMeta.key === 'home') {
     const tools = TOOL_LIST.map(
       (tool) =>
-        `<li><a href="${escapeHtml(tool.path)}"><h2>${escapeHtml(tool.name)}</h2><p>${escapeHtml(tool.cardDescription)}</p></a></li>`,
+        `<li class="border border-line bg-sheet p-5"><a href="${escapeHtml(tool.path)}"><h2 class="font-display text-2xl text-ink">${escapeHtml(tool.name)}</h2><p class="mt-2 text-xs text-muted">${escapeHtml(tool.cardDescription)}</p></a></li>`,
     ).join('')
     const faqs = HOME_FAQS.map(
-      (item) => `<dt>${escapeHtml(item.q)}</dt><dd>${escapeHtml(item.a)}</dd>`,
+      (item) =>
+        `<div class="py-3"><dt class="text-sm font-semibold text-ink">${escapeHtml(item.q)}</dt><dd class="mt-1 text-sm text-muted">${escapeHtml(item.a)}</dd></div>`,
     ).join('')
 
-    return `<header><a href="/">pdflab.</a><nav>${nav}</nav></header><main><h1>PDF tools that just work.</h1><p>${escapeHtml(routeMeta.description)}</p><ol>${tools}</ol><section><h2>Frequently asked questions</h2><dl>${faqs}</dl></section></main>`
+    return buildStaticShell(
+      `<h1 class="font-display text-5xl leading-tight text-ink sm:text-7xl">PDF tools that just work<span class="text-accent">.</span></h1><p class="mt-4 max-w-xl text-base text-muted">${escapeHtml(routeMeta.description)}</p><ol class="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">${tools}</ol><section class="mt-14 border-t border-line pt-10"><h2 class="font-display text-3xl text-ink">Frequently asked questions</h2><dl class="mt-4 divide-y divide-line">${faqs}</dl></section>`,
+    )
+  }
+
+  if (routeMeta.key === 'privacy') {
+    return buildStaticShell(
+      `<article class="mx-auto max-w-3xl"><h1 class="font-display text-5xl text-ink">Privacy &amp; Security<span class="text-accent">.</span></h1><p class="mt-4 text-base text-muted">${escapeHtml(routeMeta.description)}</p><p class="mt-6 text-sm text-ink/80">All PDF processing runs locally in your browser via JavaScript and WebAssembly. Your files never leave your device.</p><a href="/" class="mt-8 inline-block text-sm font-semibold text-ink underline">Back to all PDF tools</a></article>`,
+    )
   }
 
   if (routeMeta.noindex) {
-    return `<header><a href="/">pdflab.</a></header><main><h1>Page not found.</h1><p>${escapeHtml(routeMeta.description)}</p><a href="/">Back to all PDF tools</a></main>`
+    return buildStaticShell(
+      `<div class="mx-auto max-w-3xl"><h1 class="font-display text-5xl text-ink">Page not found<span class="text-accent">.</span></h1><p class="mt-4 text-base text-muted">${escapeHtml(routeMeta.description)}</p><a href="/" class="mt-6 inline-block text-sm font-semibold text-ink underline">Back to all PDF tools</a></div>`,
+    )
   }
 
-  const steps = (routeMeta.steps || []).map((step) => `<li>${escapeHtml(step)}</li>`).join('')
+  const steps = (routeMeta.steps || [])
+    .map((step) => `<li class="py-2 text-sm text-ink/85">${escapeHtml(step)}</li>`)
+    .join('')
   const faqs = (routeMeta.faqs || [])
-    .map((item) => `<dt>${escapeHtml(item.q)}</dt><dd>${escapeHtml(item.a)}</dd>`)
+    .map(
+      (item) =>
+        `<div class="py-3"><dt class="text-sm font-semibold text-ink">${escapeHtml(item.q)}</dt><dd class="mt-1 text-sm text-muted">${escapeHtml(item.a)}</dd></div>`,
+    )
     .join('')
   const related = (routeMeta.related || [])
     .map((key) => SEO_ROUTES[key])
     .filter(Boolean)
     .map(
       (tool) =>
-        `<li><a href="${escapeHtml(tool.path)}">${escapeHtml(tool.name)} — ${escapeHtml(tool.cardDescription)}</a></li>`,
+        `<li><a href="${escapeHtml(tool.path)}" class="underline">${escapeHtml(tool.name)}</a> — ${escapeHtml(tool.cardDescription)}</li>`,
     )
     .join('')
 
-  return `<header><a href="/">pdflab.</a><nav>${nav}</nav></header><main><h1>${escapeHtml(routeMeta.heading || routeMeta.name)}</h1><p>${escapeHtml(routeMeta.intro || routeMeta.description)}</p><section><h2>How to use ${escapeHtml(routeMeta.name)}</h2><ol>${steps}</ol></section><section><h2>Frequently asked questions</h2><dl>${faqs}</dl></section><section><h2>Related PDF tools</h2><ul>${related}</ul></section></main>`
+  return buildStaticShell(
+    `<div class="mx-auto max-w-3xl"><h1 class="font-display text-5xl text-ink">${escapeHtml(routeMeta.heading || routeMeta.name)}<span class="text-accent">.</span></h1><p class="mt-4 text-base text-muted">${escapeHtml(routeMeta.intro || routeMeta.description)}</p><section class="mt-12 border-t border-line pt-8"><h2 class="font-display text-3xl text-ink">How to use ${escapeHtml(routeMeta.name)}</h2><ol class="mt-4 list-decimal pl-5">${steps}</ol></section><section class="mt-10 border-t border-line pt-8"><h2 class="font-display text-3xl text-ink">Frequently asked questions</h2><dl class="mt-4 divide-y divide-line">${faqs}</dl></section><section class="mt-10 border-t border-line pt-8"><h2 class="font-display text-3xl text-ink">Related PDF tools</h2><ul class="mt-4 space-y-2 text-sm text-muted">${related}</ul></section></div>`,
+  )
 }
 
 function renderRouteHtml(template, routeMeta) {
@@ -110,7 +137,7 @@ function renderRouteHtml(template, routeMeta) {
 
 function buildSitemapXml() {
   const today = new Date().toISOString().slice(0, 10)
-  const entries = [SEO_ROUTES.home, ...TOOL_LIST]
+  const entries = [SEO_ROUTES.home, ...TOOL_LIST, ...STATIC_PAGES]
     .map(
       (route) => `  <url>
     <loc>${escapeHtml(getCanonicalUrl(route.path))}</loc>
@@ -128,15 +155,18 @@ ${entries}
 `
 }
 
-function collectAssetUrls(outDir) {
-  const assetsDir = resolve(outDir, 'assets')
-  if (!existsSync(assetsDir)) return []
-  return readdirSync(assetsDir)
-    .filter((file) => /\.(js|mjs|css|wasm|woff2?)$/i.test(file))
-    .map((file) => `/assets/${file}`)
+function collectEntryAssetUrls(template) {
+  const matches = new Set()
+  const pattern = /(?:src|href)="(\/assets\/[^"]+)"/g
+  let match = pattern.exec(template)
+  while (match) {
+    matches.add(match[1])
+    match = pattern.exec(template)
+  }
+  return [...matches]
 }
 
-function buildServiceWorker(outDir) {
+function buildServiceWorker(template) {
   const version = `pdflab-${Date.now().toString(36)}`
   const precacheUrls = [
     '/',
@@ -145,8 +175,7 @@ function buildServiceWorker(outDir) {
     '/favicon.ico',
     '/apple-touch-icon.png',
     '/site.webmanifest',
-    ...TOOL_LIST.map((tool) => tool.path),
-    ...collectAssetUrls(outDir),
+    ...collectEntryAssetUrls(template),
   ]
 
   return `const CACHE_NAME = ${JSON.stringify(version)}
@@ -155,7 +184,7 @@ const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)).then(() => self.skipWaiting()),
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)),
   )
 })
 
@@ -166,6 +195,12 @@ self.addEventListener('activate', (event) => {
       .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   )
+})
+
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SKIP_WAITING') {
+    self.skipWaiting()
+  }
 })
 
 self.addEventListener('fetch', (event) => {
@@ -223,10 +258,10 @@ export function pdflabSeoPlugin() {
 
       writeFileSync(indexPath, renderRouteHtml(template, SEO_ROUTES.home), 'utf-8')
 
-      for (const tool of TOOL_LIST) {
-        const target = resolve(outDir, `${tool.path.replace(/^\/+/, '')}.html`)
+      for (const route of [...TOOL_LIST, ...STATIC_PAGES]) {
+        const target = resolve(outDir, `${route.path.replace(/^\/+/, '')}.html`)
         mkdirSync(dirname(target), { recursive: true })
-        writeFileSync(target, renderRouteHtml(template, tool), 'utf-8')
+        writeFileSync(target, renderRouteHtml(template, route), 'utf-8')
       }
 
       const notFoundPath = resolve(outDir, '404.html')
@@ -243,7 +278,7 @@ export function pdflabSeoPlugin() {
       )
 
       const swPath = resolve(outDir, 'sw.js')
-      writeFileSync(swPath, buildServiceWorker(outDir), 'utf-8')
+      writeFileSync(swPath, buildServiceWorker(template), 'utf-8')
     },
   }
 }

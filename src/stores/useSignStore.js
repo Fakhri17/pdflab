@@ -44,13 +44,16 @@ export const useSignStore = defineStore('sign', () => {
   const savedSignatures = ref(loadSavedSignatures())
   const placements = ref([])
   const selectedId = ref(null)
+  const hasUnsavedChanges = ref(false)
   const isLoading = ref(false)
   const isRendering = ref(false)
   const isProcessing = ref(false)
   const error = ref('')
-  const { renderPage } = usePdfRender()
+  const { openPdf, renderLoadedPage } = usePdfRender()
   const { signPdf } = usePdfSign()
   const imageUrls = new Set()
+  let activePdf = null
+  let fileLoadRequest = 0
   let renderRequest = 0
 
   const hasFile = computed(() => Boolean(file.value))
@@ -66,11 +69,18 @@ export const useSignStore = defineStore('sign', () => {
     if (url?.startsWith('blob:')) URL.revokeObjectURL(url)
   }
 
+  async function destroyActivePdf() {
+    const doc = activePdf
+    activePdf = null
+    if (doc) await doc.loadingTask.destroy().catch(() => undefined)
+  }
+
   async function showPage(pageNumber) {
+    if (!activePdf) return
     const request = ++renderRequest
     isRendering.value = true
     try {
-      const result = await renderPage(file.value, pageNumber, 900)
+      const result = await renderLoadedPage(activePdf, pageNumber, 900)
       if (request !== renderRequest) {
         revoke(result.image)
         return
@@ -96,13 +106,22 @@ export const useSignStore = defineStore('sign', () => {
     reset()
     file.value = candidate
     isLoading.value = true
+    const loadId = ++fileLoadRequest
     try {
+      const opened = await openPdf(candidate)
+      if (loadId !== fileLoadRequest) {
+        await opened.loadingTask.destroy()
+        return
+      }
+      activePdf = opened
       await showPage(1)
     } catch (caught) {
-      reset()
-      error.value = getPdfErrorMessage(caught)
+      if (loadId === fileLoadRequest) {
+        reset()
+        error.value = getPdfErrorMessage(caught)
+      }
     } finally {
-      isLoading.value = false
+      if (loadId === fileLoadRequest) isLoading.value = false
     }
   }
 
@@ -141,6 +160,7 @@ export const useSignStore = defineStore('sign', () => {
       0,
       Math.max(0, 1 - heightFraction(placement, placement.width)),
     )
+    hasUnsavedChanges.value = true
   }
 
   function place(image, rect) {
@@ -156,6 +176,7 @@ export const useSignStore = defineStore('sign', () => {
     if (!rect) updatePlacement(placement.id, { width: placement.width })
     selectedId.value = placement.id
     lastSignature.value = image
+    hasUnsavedChanges.value = true
     error.value = ''
   }
 
@@ -226,12 +247,14 @@ export const useSignStore = defineStore('sign', () => {
       })
       added += 1
     }
+    if (added > 0) hasUnsavedChanges.value = true
     return added
   }
 
   function removePlacement(id) {
     placements.value = placements.value.filter((item) => item.id !== id)
     if (selectedId.value === id) selectedId.value = null
+    hasUnsavedChanges.value = placements.value.length > 0
   }
 
   async function process() {
@@ -242,6 +265,7 @@ export const useSignStore = defineStore('sign', () => {
       const blob = await signPdf(file.value, placements.value)
       const filename = `${baseFileName(file.value)}-signed.pdf`
       saveAs(blob, filename)
+      hasUnsavedChanges.value = false
       useHandoffStore().setOutput(blob, filename, 'sign')
     } catch (caught) {
       error.value = getPdfErrorMessage(caught)
@@ -251,7 +275,9 @@ export const useSignStore = defineStore('sign', () => {
   }
 
   function reset() {
+    fileLoadRequest += 1
     renderRequest += 1
+    destroyActivePdf()
     revoke(pageImage.value)
     imageUrls.forEach(revoke)
     imageUrls.clear()
@@ -263,6 +289,7 @@ export const useSignStore = defineStore('sign', () => {
     lastSignature.value = null
     placements.value = []
     selectedId.value = null
+    hasUnsavedChanges.value = false
     isLoading.value = false
     isRendering.value = false
     isProcessing.value = false
@@ -280,6 +307,7 @@ export const useSignStore = defineStore('sign', () => {
     pagePlacements,
     selectedId,
     selected,
+    hasUnsavedChanges,
     isLoading,
     isRendering,
     isProcessing,

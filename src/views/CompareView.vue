@@ -1,20 +1,24 @@
 <script setup>
 import { onUnmounted, ref } from 'vue'
 import {
-  AlertCircle,
   ArrowLeftRight,
+  Check,
   ChevronLeft,
   ChevronRight,
   Columns2,
+  Copy,
+  Download,
   Eye,
   FileDiff,
   Layers,
   RotateCcw,
+  ScanSearch,
   SlidersHorizontal,
 } from '@lucide/vue'
 import UploadZone from '@/components/shared/UploadZone.vue'
 import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
+import ErrorAlert from '@/components/shared/ErrorAlert.vue'
 import { useCompareStore } from '@/stores/useCompareStore'
 import { useReceiveHandoff } from '@/composables/useToolHandoff'
 import { pluralize } from '@/utils/format'
@@ -110,6 +114,7 @@ onUnmounted(() => {
             <UploadZone
               v-else
               :multiple="false"
+              :enable-paste="!store.fileA"
               drop-label="Drop Original PDF"
               upload-label="Choose PDF A"
               @files="store.setFile('A', $event)"
@@ -145,6 +150,7 @@ onUnmounted(() => {
             <UploadZone
               v-else
               :multiple="false"
+              :enable-paste="Boolean(store.fileA) && !store.fileB"
               drop-label="Drop Revised PDF"
               upload-label="Choose PDF B"
               @files="store.setFile('B', $event)"
@@ -156,14 +162,7 @@ onUnmounted(() => {
           <Loader label="Loading PDF..." />
         </div>
 
-        <div
-          v-if="store.error"
-          class="mt-4 flex items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-sm text-accent"
-          role="alert"
-        >
-          <AlertCircle :size="19" class="mt-0.5 shrink-0" />
-          <p>{{ store.error }}</p>
-        </div>
+        <ErrorAlert :message="store.error" class="mt-4" />
       </section>
       <ToolSeoSection tool="compare" />
     </template>
@@ -180,6 +179,22 @@ onUnmounted(() => {
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button
+              v-if="store.maxPages > 1"
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-md border border-line bg-sheet px-3 py-2 text-sm font-medium text-ink/80 transition-colors hover:border-ink disabled:opacity-50"
+              :disabled="store.isScanning"
+              @click="store.scanAllPages"
+            >
+              <ScanSearch :size="15" />
+              {{
+                store.isScanning
+                  ? `Scanning ${store.scanProgress}%...`
+                  : store.hasScanned
+                    ? 'Rescan pages'
+                    : 'Scan all pages'
+              }}
+            </button>
+            <button
               type="button"
               class="inline-flex items-center gap-1.5 rounded-md border border-line bg-sheet px-3 py-2 text-sm font-medium text-ink/80 transition-colors hover:border-ink"
               :disabled="store.isComparing"
@@ -193,6 +208,65 @@ onUnmounted(() => {
               @click="store.reset"
             >
               <RotateCcw :size="15" /> New comparison
+            </button>
+          </div>
+        </div>
+
+        <div
+          v-if="store.isScanning || store.hasScanned"
+          class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-sheet px-4 py-2.5 text-xs"
+        >
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-muted">
+              <template v-if="store.isScanning">
+                Scanning {{ store.maxPages }} pages ({{ store.scanProgress }}%) ·
+                {{ pluralize(store.changedPages.length, 'changed page') }} found so far
+              </template>
+              <template v-else-if="!store.changedPages.length">
+                All {{ store.maxPages }} pages are identical.
+              </template>
+              <template v-else>
+                {{ store.changedPages.length }} of {{ pluralize(store.maxPages, 'page') }} changed:
+              </template>
+            </span>
+
+            <div v-if="store.changedPages.length" class="flex flex-wrap items-center gap-1">
+              <button
+                v-for="page in store.changedPages.slice(0, 16)"
+                :key="page"
+                type="button"
+                class="rounded border px-2 py-0.5 font-mono text-[11px] transition-colors"
+                :class="
+                  store.currentPage === page
+                    ? 'border-ink bg-ink text-paper'
+                    : 'border-line bg-paper text-ink hover:border-ink'
+                "
+                @click="store.goToPage(page)"
+              >
+                p.{{ page }}
+              </button>
+              <span v-if="store.changedPages.length > 16" class="font-mono text-[11px] text-muted">
+                +{{ store.changedPages.length - 16 }} more
+              </span>
+            </div>
+          </div>
+
+          <div v-if="store.changedPages.length" class="flex items-center gap-1.5">
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 rounded-md border border-line bg-paper px-2.5 py-1 font-mono text-[11px] text-ink transition-colors hover:border-ink disabled:opacity-35"
+              :disabled="!store.prevChangedPage || store.isComparing"
+              @click="store.goToPage(store.prevChangedPage)"
+            >
+              <ChevronLeft :size="13" /> Prev change
+            </button>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 rounded-md border border-line bg-paper px-2.5 py-1 font-mono text-[11px] text-ink transition-colors hover:border-ink disabled:opacity-35"
+              :disabled="!store.nextChangedPage || store.isComparing"
+              @click="store.goToPage(store.nextChangedPage)"
+            >
+              Next change <ChevronRight :size="13" />
             </button>
           </div>
         </div>
@@ -264,13 +338,7 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <div
-          v-if="store.error"
-          class="mb-5 flex items-start gap-2 rounded-md border border-accent/30 bg-accent/5 p-3 text-sm text-accent"
-          role="alert"
-        >
-          <AlertCircle :size="17" class="mt-0.5 shrink-0" />{{ store.error }}
-        </div>
+        <ErrorAlert :message="store.error" compact class="mb-5" />
 
         <div
           v-if="store.mode === 'side-by-side'"
@@ -371,6 +439,14 @@ onUnmounted(() => {
               <span v-if="store.regionCount" class="text-ink">
                 · {{ pluralize(store.regionCount, 'area') }}
               </span>
+              <button
+                v-if="store.diffBlob"
+                type="button"
+                class="inline-flex items-center gap-1 rounded-md border border-line bg-paper px-2.5 py-1 text-[11px] font-medium text-ink transition-colors hover:border-ink"
+                @click="store.downloadVisualDiff"
+              >
+                <Download :size="12" /> Download PNG
+              </button>
             </div>
 
             <div
@@ -402,6 +478,13 @@ onUnmounted(() => {
             </div>
           </div>
 
+          <p
+            v-if="store.sizeMismatch && visualStyle !== 'highlights'"
+            class="rounded-full border border-line bg-sheet px-3 py-1 font-mono text-[11px] text-muted"
+          >
+            Page dimensions differ — aligned to top-left on matching canvas.
+          </p>
+
           <template v-if="visualStyle === 'highlights'">
             <p
               v-if="store.diffPercent === 0"
@@ -427,15 +510,15 @@ onUnmounted(() => {
             @pointercancel="endSwipe"
           >
             <img
-              v-if="store.imageB || store.imageA"
-              :src="store.imageB || store.imageA"
+              v-if="store.alignedImageB || store.alignedImageA"
+              :src="store.alignedImageB || store.alignedImageA"
               :alt="`Revised page ${store.currentPage}`"
               class="pointer-events-none block max-h-[780px] max-w-full"
               draggable="false"
             />
             <img
-              v-if="store.imageA"
-              :src="store.imageA"
+              v-if="store.alignedImageA"
+              :src="store.alignedImageA"
               :alt="`Original page ${store.currentPage}`"
               class="pointer-events-none absolute inset-0 h-full w-full object-contain"
               :style="{ clipPath: `inset(0 ${100 - swipePosition}% 0 0)` }"
@@ -468,15 +551,15 @@ onUnmounted(() => {
             class="relative max-w-full overflow-hidden border border-line bg-white shadow-xs"
           >
             <img
-              v-if="store.imageA || store.imageB"
-              :src="store.imageA || store.imageB"
+              v-if="store.alignedImageA || store.alignedImageB"
+              :src="store.alignedImageA || store.alignedImageB"
               :alt="`Original page ${store.currentPage}`"
               class="block max-h-[780px] max-w-full"
               draggable="false"
             />
             <img
-              v-if="store.imageB"
-              :src="store.imageB"
+              v-if="store.alignedImageB"
+              :src="store.alignedImageB"
               :alt="`Revised page ${store.currentPage}`"
               class="absolute inset-0 h-full w-full object-contain transition-opacity duration-150"
               :style="{ opacity: blendOpacity / 100 }"
@@ -493,25 +576,55 @@ onUnmounted(() => {
           <div v-if="!store.textDiff.length" class="p-8 text-center text-sm text-muted">
             No extractable text on page {{ store.currentPage }}. Try Visual diff mode instead.
           </div>
-          <div v-else class="max-h-[72vh] overflow-auto font-mono text-xs leading-6">
+          <template v-else>
             <div
-              v-for="(row, index) in store.textDiff"
-              :key="index"
-              class="flex gap-3 border-b border-line/40 px-4 py-1 whitespace-pre-wrap"
-              :class="
-                row.type === 'removed'
-                  ? 'bg-accent/10 text-accent'
-                  : row.type === 'added'
-                    ? 'bg-emerald-50 text-emerald-800'
-                    : 'text-ink/80'
-              "
+              class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-paper/60 px-4 py-2"
             >
-              <span class="w-4 shrink-0 select-none font-semibold">
-                {{ row.type === 'removed' ? '−' : row.type === 'added' ? '+' : ' ' }}
+              <span class="font-mono text-xs text-muted">
+                Page {{ store.currentPage }} · +{{ store.addedCount }} added / -{{
+                  store.removedCount
+                }}
+                removed
               </span>
-              <span class="min-w-0 flex-1 break-words">{{ row.line || ' ' }}</span>
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1.5 rounded-md border border-line bg-sheet px-2.5 py-1 text-xs font-medium text-ink/80 transition-colors hover:border-ink"
+                  @click="store.copyTextDiff"
+                >
+                  <Check v-if="store.copiedDiff" :size="13" class="text-emerald-700" />
+                  <Copy v-else :size="13" />
+                  {{ store.copiedDiff ? 'Copied' : 'Copy diff' }}
+                </button>
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1.5 rounded-md border border-line bg-sheet px-2.5 py-1 text-xs font-medium text-ink/80 transition-colors hover:border-ink"
+                  @click="store.downloadTextDiff"
+                >
+                  <Download :size="13" /> Download .txt
+                </button>
+              </div>
             </div>
-          </div>
+            <div class="max-h-[72vh] overflow-auto font-mono text-xs leading-6">
+              <div
+                v-for="(row, index) in store.textDiff"
+                :key="index"
+                class="flex gap-3 border-b border-line/40 px-4 py-1 whitespace-pre-wrap"
+                :class="
+                  row.type === 'removed'
+                    ? 'bg-accent/10 text-accent'
+                    : row.type === 'added'
+                      ? 'bg-emerald-50 text-emerald-800'
+                      : 'text-ink/80'
+                "
+              >
+                <span class="w-4 shrink-0 select-none font-semibold">
+                  {{ row.type === 'removed' ? '−' : row.type === 'added' ? '+' : ' ' }}
+                </span>
+                <span class="min-w-0 flex-1 break-words">{{ row.line || ' ' }}</span>
+              </div>
+            </div>
+          </template>
         </section>
       </div>
     </template>

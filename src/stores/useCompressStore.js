@@ -37,7 +37,6 @@ export const useCompressStore = defineStore('compress', () => {
   const { compressPdf } = usePdfCompress()
 
   const hasFiles = computed(() => files.value.length > 0)
-  const readyFiles = computed(() => files.value.filter((entry) => entry.status === 'ready'))
   const pendingFiles = computed(() =>
     files.value.filter((entry) => entry.status === 'queued' || entry.processedLevel !== level.value),
   )
@@ -180,7 +179,6 @@ export const useCompressStore = defineStore('compress', () => {
     currentFileName,
     error,
     hasFiles,
-    readyFiles,
     completedFiles,
     pendingFiles,
     canCompress,

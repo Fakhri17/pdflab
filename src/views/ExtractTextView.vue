@@ -1,9 +1,10 @@
 <script setup>
 import { onUnmounted } from 'vue'
-import { AlertCircle, Check, Copy, Download, RotateCcw } from '@lucide/vue'
+import { Check, Copy, Download, RotateCcw } from '@lucide/vue'
 import UploadZone from '@/components/shared/UploadZone.vue'
 import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
+import ErrorAlert from '@/components/shared/ErrorAlert.vue'
 import { useExtractTextStore } from '@/stores/useExtractTextStore'
 import { useReceiveHandoff } from '@/composables/useToolHandoff'
 import { pluralize } from '@/utils/format'
@@ -31,14 +32,7 @@ onUnmounted(store.reset)
           Pull all the text out of a PDF, then copy it or save it as .txt, .md, or .json.
         </p>
         <div class="mt-10"><UploadZone :multiple="false" @files="store.addFile" /></div>
-        <div
-          v-if="store.error"
-          class="mt-4 flex items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-sm text-accent"
-          role="alert"
-        >
-          <AlertCircle :size="19" class="mt-0.5 shrink-0" />
-          <p>{{ store.error }}</p>
-        </div>
+        <ErrorAlert :message="store.error" class="mt-4" />
       </section>
       <ToolSeoSection tool="extract-text" />
     </template>
@@ -147,13 +141,7 @@ onUnmounted(store.reset)
           />
         </template>
 
-        <div
-          v-if="store.error"
-          class="mt-4 flex items-start gap-2 rounded-md border border-accent/30 bg-accent/5 p-3 text-sm text-accent"
-          role="alert"
-        >
-          <AlertCircle :size="17" class="mt-0.5 shrink-0" />{{ store.error }}
-        </div>
+        <ErrorAlert :message="store.error" :file="store.file" compact class="mt-4" />
       </div>
     </template>
   </div>

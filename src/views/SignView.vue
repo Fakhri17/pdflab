@@ -1,7 +1,6 @@
 <script setup>
 import { onUnmounted, ref } from 'vue'
 import {
-  AlertCircle,
   Bookmark,
   Calendar,
   Check,
@@ -18,6 +17,7 @@ import {
 import UploadZone from '@/components/shared/UploadZone.vue'
 import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
+import ErrorAlert from '@/components/shared/ErrorAlert.vue'
 import SignaturePad from '@/features/sign/components/SignaturePad.vue'
 import {
   SIGNATURE_FONTS,
@@ -25,9 +25,11 @@ import {
 } from '@/features/sign/utils/signatureRender'
 import { useSignStore } from '@/stores/useSignStore'
 import { useReceiveHandoff } from '@/composables/useToolHandoff'
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
 
 const store = useSignStore()
 useReceiveHandoff(store.addFile)
+useUnsavedGuard(() => store.hasUnsavedChanges || (mode.value === 'draw' && hasStrokes.value))
 
 const colors = [
   { value: '#161513', label: 'Black' },
@@ -206,14 +208,7 @@ onUnmounted(() => {
           Sign right on your PDF pages, then download.
         </p>
         <div class="mt-10"><UploadZone :multiple="false" @files="store.addFile" /></div>
-        <div
-          v-if="store.error"
-          class="mt-4 flex items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-sm text-accent"
-          role="alert"
-        >
-          <AlertCircle :size="19" class="mt-0.5 shrink-0" />
-          <p>{{ store.error }}</p>
-        </div>
+        <ErrorAlert :message="store.error" class="mt-4" />
       </section>
       <ToolSeoSection tool="sign" />
     </template>
@@ -549,8 +544,9 @@ onUnmounted(() => {
                   </button>
                   <button
                     type="button"
-                    class="absolute -right-1.5 -top-1.5 hidden size-5 place-items-center rounded-full bg-ink text-paper group-hover:grid"
+                    class="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-ink text-paper [@media(hover:hover)]:hidden [@media(hover:hover)]:group-hover:grid focus-visible:grid"
                     title="Delete saved signature"
+                    aria-label="Delete saved signature"
                     @click.stop="store.removeSavedSignature(saved.id)"
                   >
                     <X :size="11" />
@@ -610,13 +606,7 @@ onUnmounted(() => {
             </ul>
             <p v-else class="text-sm text-muted">No signatures on this PDF yet.</p>
 
-            <div
-              v-if="store.error"
-              class="flex items-start gap-2 rounded-md border border-accent/30 bg-accent/5 p-3 text-sm text-accent"
-              role="alert"
-            >
-              <AlertCircle :size="17" class="mt-0.5 shrink-0" />{{ store.error }}
-            </div>
+            <ErrorAlert :message="store.error" :file="store.file" compact />
 
             <button
               type="button"

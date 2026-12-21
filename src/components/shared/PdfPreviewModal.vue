@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ChevronLeft, ChevronRight, Loader, RotateCw, Trash2, X } from '@lucide/vue'
 import { usePdfRender } from '@/composables/usePdfRender'
 
@@ -20,10 +20,33 @@ const loading = ref(false)
 const error = ref('')
 const pageCount = ref(0)
 const currentPage = ref(props.page)
+const closeButton = ref(null)
 let imageUrl = ''
 let activePdf = null
 let activeFile = null
 let loadRequest = 0
+let previousFocus = null
+let previousOverflow = ''
+let scrollLocked = false
+
+function lockBodyScroll() {
+  if (scrollLocked) return
+  previousFocus = document.activeElement
+  previousOverflow = document.body.style.overflow
+  document.body.style.overflow = 'hidden'
+  scrollLocked = true
+  nextTick(() => closeButton.value?.focus())
+}
+
+function unlockBodyScroll() {
+  if (!scrollLocked) return
+  document.body.style.overflow = previousOverflow
+  scrollLocked = false
+  if (previousFocus instanceof HTMLElement) {
+    nextTick(() => previousFocus.focus())
+  }
+  previousFocus = null
+}
 
 function clearImage() {
   if (imageUrl.startsWith('blob:')) URL.revokeObjectURL(imageUrl)
@@ -108,9 +131,11 @@ watch(
   () => [props.open, props.file, props.page],
   ([isOpen]) => {
     if (isOpen) {
+      lockBodyScroll()
       currentPage.value = props.page
       loadPage()
     } else {
+      unlockBodyScroll()
       loadRequest += 1
       clearImage()
       destroyActivePdf()
@@ -120,6 +145,7 @@ watch(
 )
 onMounted(() => window.addEventListener('keydown', handleKeydown))
 onUnmounted(() => {
+  unlockBodyScroll()
   loadRequest += 1
   window.removeEventListener('keydown', handleKeydown)
   clearImage()
@@ -133,10 +159,13 @@ onUnmounted(() => {
     class="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 px-4 py-8"
     role="dialog"
     aria-modal="true"
+    :aria-label="title"
     @click="close"
   >
     <button
-      class="absolute right-5 top-5 text-paper transition hover:text-paper/70"
+      ref="closeButton"
+      type="button"
+      class="absolute right-5 top-5 text-paper transition hover:text-paper/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       title="Close"
       aria-label="Close preview"
       @click="close"
@@ -157,9 +186,11 @@ onUnmounted(() => {
       </div>
       <div class="mx-auto flex items-center gap-2 text-paper">
         <button
+          type="button"
           class="rounded-md p-2 transition hover:bg-paper/15 disabled:opacity-30"
           :disabled="currentPage <= 1 || loading"
           title="Previous page"
+          aria-label="Previous page"
           @click="changePage(-1)"
         >
           <ChevronLeft :size="20" />
@@ -168,25 +199,31 @@ onUnmounted(() => {
           >{{ currentPage }} / {{ pageCount || '—' }}</span
         >
         <button
+          type="button"
           class="rounded-md p-2 transition hover:bg-paper/15 disabled:opacity-30"
           :disabled="!pageCount || currentPage >= pageCount || loading"
           title="Next page"
+          aria-label="Next page"
           @click="changePage(1)"
         >
           <ChevronRight :size="20" />
         </button>
         <button
           v-if="canRotate"
+          type="button"
           class="rounded-md p-2 transition hover:bg-paper/15"
           title="Rotate 90°"
+          aria-label="Rotate 90 degrees"
           @click="rotate"
         >
           <RotateCw :size="20" />
         </button>
         <button
           v-if="canDelete"
+          type="button"
           class="rounded-md p-2 text-red-200 transition hover:bg-red-400/20 hover:text-red-100"
           :title="deleteLabel"
+          :aria-label="deleteLabel"
           @click="remove"
         >
           <Trash2 :size="20" />

@@ -13,6 +13,7 @@ import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
 import PdfPreviewModal from '@/components/shared/PdfPreviewModal.vue'
+import ErrorAlert from '@/components/shared/ErrorAlert.vue'
 import PagePreview from '@/features/split/components/PagePreview.vue'
 import { useSplitStore } from '@/stores/split'
 import { useReceiveHandoff } from '@/composables/useToolHandoff'
@@ -124,14 +125,7 @@ function handlePreviewDrop(event) {
 
       <section class="mx-auto mt-10 max-w-3xl">
         <UploadZone @files="handleFiles" />
-        <div
-          v-if="store.error"
-          class="mt-4 flex items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-left text-sm text-accent"
-          role="alert"
-        >
-          <AlertCircle :size="19" class="mt-0.5 shrink-0" />
-          <p>{{ store.error }}</p>
-        </div>
+        <ErrorAlert :message="store.error" class="mt-4" />
       </section>
       <ToolSeoSection tool="split" />
     </template>
@@ -283,13 +277,7 @@ function handlePreviewDrop(event) {
         </div>
       </section>
 
-      <div
-        v-if="store.error"
-        class="mx-auto mt-4 flex max-w-4xl items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-sm text-accent"
-      >
-        <AlertCircle :size="19" class="mt-0.5 shrink-0" />
-        <p>{{ store.error }}</p>
-      </div>
+      <ErrorAlert :message="store.error" class="mx-auto mt-4 max-w-4xl" />
       <div class="mx-auto mt-4 max-w-4xl px-4 text-center text-xs text-muted">
         {{ pluralize(store.outputCount, 'output file') }} · Click the scissors to split, drag pages to
         reorder them.

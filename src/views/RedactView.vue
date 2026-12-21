@@ -1,28 +1,32 @@
 <script setup>
-import { onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
-  AlertCircle,
   ChevronLeft,
   ChevronRight,
   Download,
   Eraser,
   Highlighter,
+  Redo2,
   RotateCcw,
   ShieldAlert,
   Square,
   Type,
+  Undo2,
   X,
 } from '@lucide/vue'
 import UploadZone from '@/components/shared/UploadZone.vue'
 import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
+import ErrorAlert from '@/components/shared/ErrorAlert.vue'
 import { useRedactStore } from '@/stores/useRedactStore'
 import { useReceiveHandoff } from '@/composables/useToolHandoff'
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
 import { pluralize } from '@/utils/format'
 
 const store = useRedactStore()
 useReceiveHandoff(store.addFile)
+useUnsavedGuard(() => store.hasUnsavedChanges)
 
 const activeTool = ref('redact')
 const highlightColors = [
@@ -36,9 +40,34 @@ const textColor = ref('#d23a1c')
 const textSize = ref(14)
 
 const stage = ref(null)
+const stageWidth = ref(0)
 const draftBox = ref(null)
 let drawGesture = null
 let moveGesture = null
+let resizeGesture = null
+let stageObserver = null
+
+const previewScale = computed(() =>
+  stageWidth.value && store.pageBaseSize.width ? stageWidth.value / store.pageBaseSize.width : 1,
+)
+
+function syncStageWidth() {
+  stageWidth.value = stage.value?.clientWidth || 0
+}
+
+watch(stage, (element) => {
+  stageObserver?.disconnect()
+  stageObserver = null
+  if (!element) {
+    stageWidth.value = 0
+    return
+  }
+  syncStageWidth()
+  if (typeof ResizeObserver !== 'undefined') {
+    stageObserver = new ResizeObserver(syncStageWidth)
+    stageObserver.observe(element)
+  }
+})
 
 function startDraw(event) {
   if (!stage.value) return
@@ -108,12 +137,17 @@ function beginMove(event, item) {
     rect,
     offsetX: event.clientX - box.left,
     offsetY: event.clientY - box.top,
+    committed: false,
   }
   event.currentTarget.setPointerCapture(event.pointerId)
 }
 
 function updateMove(event) {
   if (!moveGesture) return
+  if (!moveGesture.committed) {
+    store.commitHistory()
+    moveGesture.committed = true
+  }
   const { id, rect, offsetX, offsetY } = moveGesture
   store.moveAnnotation(
     id,
@@ -126,13 +160,80 @@ function endMove() {
   moveGesture = null
 }
 
+function beginResize(event, item, corner) {
+  if (!stage.value) return
+  store.selectedId = item.id
+  resizeGesture = {
+    id: item.id,
+    corner,
+    rect: stage.value.getBoundingClientRect(),
+    left: item.x,
+    top: item.y,
+    right: item.x + item.width,
+    bottom: item.y + item.height,
+    committed: false,
+  }
+  event.currentTarget.setPointerCapture(event.pointerId)
+}
+
+function updateResize(event) {
+  if (!resizeGesture) return
+  if (!resizeGesture.committed) {
+    store.commitHistory()
+    resizeGesture.committed = true
+  }
+  const { id, corner, rect, left, top, right, bottom } = resizeGesture
+  const px = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
+  const py = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height))
+  const min = 0.01
+
+  const nextLeft = corner.includes('w') ? Math.min(px, right - min) : left
+  const nextRight = corner.includes('e') ? Math.max(px, left + min) : right
+  const nextTop = corner.includes('n') ? Math.min(py, bottom - min) : top
+  const nextBottom = corner.includes('s') ? Math.max(py, top + min) : bottom
+
+  store.resizeAnnotation(id, {
+    x: nextLeft,
+    y: nextTop,
+    width: nextRight - nextLeft,
+    height: nextBottom - nextTop,
+  })
+}
+
+function endResize() {
+  resizeGesture = null
+}
+
+function handleKeydown(event) {
+  if (!store.hasFile) return
+  const tag = event.target?.tagName
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || event.target?.isContentEditable) return
+
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+    event.preventDefault()
+    if (event.shiftKey) store.redo()
+    else store.undo()
+  } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') {
+    event.preventDefault()
+    store.redo()
+  } else if ((event.key === 'Delete' || event.key === 'Backspace') && store.selectedId) {
+    event.preventDefault()
+    store.removeAnnotation(store.selectedId)
+  }
+}
+
 function itemLabel(item) {
   if (item.type === 'redact') return `Redaction · p.${item.page}`
   if (item.type === 'highlight') return `Highlight · p.${item.page}`
   return `"${item.text.slice(0, 18)}${item.text.length > 18 ? '…' : ''}" · p.${item.page}`
 }
 
-onUnmounted(store.reset)
+onMounted(() => window.addEventListener('keydown', handleKeydown))
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown)
+  stageObserver?.disconnect()
+  store.reset()
+})
 </script>
 
 <template>
@@ -147,14 +248,7 @@ onUnmounted(store.reset)
           your PDF.
         </p>
         <div class="mt-10"><UploadZone :multiple="false" @files="store.addFile" /></div>
-        <div
-          v-if="store.error"
-          class="mt-4 flex items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-sm text-accent"
-          role="alert"
-        >
-          <AlertCircle :size="19" class="mt-0.5 shrink-0" />
-          <p>{{ store.error }}</p>
-        </div>
+        <ErrorAlert :message="store.error" class="mt-4" />
       </section>
       <ToolSeoSection tool="redact" />
     </template>
@@ -236,6 +330,29 @@ onUnmounted(store.reset)
                     @click="highlightColor = option.value"
                   />
                 </div>
+
+                <div class="ml-1 flex items-center gap-1 border-l border-line pl-2">
+                  <button
+                    type="button"
+                    class="rounded-md border border-line bg-sheet p-1.5 text-ink transition-colors hover:border-ink disabled:opacity-30"
+                    :disabled="!store.canUndo"
+                    title="Undo (Ctrl+Z)"
+                    aria-label="Undo"
+                    @click="store.undo"
+                  >
+                    <Undo2 :size="15" />
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded-md border border-line bg-sheet p-1.5 text-ink transition-colors hover:border-ink disabled:opacity-30"
+                    :disabled="!store.canRedo"
+                    title="Redo (Ctrl+Shift+Z)"
+                    aria-label="Redo"
+                    @click="store.redo"
+                  >
+                    <Redo2 :size="15" />
+                  </button>
+                </div>
               </div>
 
               <div class="flex items-center gap-2 font-mono text-xs text-muted">
@@ -316,6 +433,7 @@ onUnmounted(store.reset)
                   :alt="`Page ${store.currentPage}`"
                   class="pointer-events-none block max-h-[760px] max-w-full"
                   draggable="false"
+                  @load="syncStageWidth"
                 />
 
                 <div
@@ -333,7 +451,7 @@ onUnmounted(store.reset)
                           left: `${item.x * 100}%`,
                           top: `${item.y * 100}%`,
                           color: item.color,
-                          fontSize: `${item.fontSize}px`,
+                          fontSize: `${(item.fontSize || 14) * previewScale}px`,
                           lineHeight: 1.2,
                         }
                       : {
@@ -341,8 +459,6 @@ onUnmounted(store.reset)
                           top: `${item.y * 100}%`,
                           width: `${item.width * 100}%`,
                           height: `${item.height * 100}%`,
-                          backgroundColor: item.type === 'redact' ? '#000000' : item.color,
-                          opacity: item.type === 'redact' ? 1 : 0.4,
                         }
                   "
                   @pointerdown.stop="beginMove($event, item)"
@@ -350,19 +466,54 @@ onUnmounted(store.reset)
                   @pointerup="endMove"
                   @pointercancel="endMove"
                 >
+                  <div
+                    v-if="item.type !== 'text'"
+                    class="pointer-events-none absolute inset-0"
+                    :style="{
+                      backgroundColor: item.type === 'redact' ? '#000000' : item.color,
+                      opacity: item.type === 'redact' ? 1 : 0.4,
+                    }"
+                  />
                   <span v-if="item.type === 'text'" class="whitespace-nowrap font-medium">
                     {{ item.text }}
                   </span>
-                  <button
-                    v-if="store.selectedId === item.id"
-                    type="button"
-                    class="absolute -right-2.5 -top-2.5 grid size-5 place-items-center rounded-full bg-accent text-paper"
-                    title="Remove item"
-                    @pointerdown.stop
-                    @click.stop="store.removeAnnotation(item.id)"
-                  >
-                    <X :size="12" />
-                  </button>
+                  <template v-if="store.selectedId === item.id">
+                    <button
+                      type="button"
+                      class="absolute -right-2.5 -top-2.5 z-10 grid size-5 place-items-center rounded-full bg-accent text-paper"
+                      title="Remove item"
+                      @pointerdown.stop
+                      @click.stop="store.removeAnnotation(item.id)"
+                    >
+                      <X :size="12" />
+                    </button>
+                    <template v-if="item.type !== 'text'">
+                      <span
+                        class="absolute -left-1.5 -top-1.5 size-3 cursor-nwse-resize touch-none rounded-xs border-2 border-accent bg-white"
+                        title="Resize top-left"
+                        @pointerdown.stop="beginResize($event, item, 'nw')"
+                        @pointermove.stop="updateResize"
+                        @pointerup.stop="endResize"
+                        @pointercancel.stop="endResize"
+                      />
+                      <span
+                        class="absolute -bottom-1.5 -left-1.5 size-3 cursor-nesw-resize touch-none rounded-xs border-2 border-accent bg-white"
+                        title="Resize bottom-left"
+                        @pointerdown.stop="beginResize($event, item, 'sw')"
+                        @pointermove.stop="updateResize"
+                        @pointerup.stop="endResize"
+                        @pointercancel.stop="endResize"
+                      />
+                      <span
+                        class="absolute -bottom-1.5 -right-1.5 size-3 cursor-nwse-resize touch-none rounded-xs border-2 border-accent bg-white"
+                        title="Resize bottom-right"
+                        @pointerdown.stop="beginResize($event, item, 'se')"
+                        @pointermove.stop="updateResize"
+                        @pointerup.stop="endResize"
+                        @pointercancel.stop="endResize"
+                      />
+                    </template>
+                  </template>
                 </div>
 
                 <div
@@ -445,13 +596,7 @@ onUnmounted(store.reset)
               label="Applying changes..."
             />
 
-            <div
-              v-if="store.error"
-              class="flex items-start gap-2 rounded-md border border-accent/30 bg-accent/5 p-3 text-sm text-accent"
-              role="alert"
-            >
-              <AlertCircle :size="17" class="mt-0.5 shrink-0" />{{ store.error }}
-            </div>
+            <ErrorAlert :message="store.error" :file="store.file" compact />
 
             <button
               type="button"

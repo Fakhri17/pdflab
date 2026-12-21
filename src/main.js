@@ -14,6 +14,27 @@ app.mount('#app')
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {})
+    navigator.serviceWorker
+      .register('/sw.js')
+      .then((registration) => {
+        const notifyUpdate = () => {
+          window.__pdflabSwRegistration = registration
+          window.dispatchEvent(new CustomEvent('pdflab:sw-update', { detail: registration }))
+        }
+        if (registration.waiting) {
+          notifyUpdate()
+          return
+        }
+        registration.addEventListener('updatefound', () => {
+          const worker = registration.installing
+          if (!worker) return
+          worker.addEventListener('statechange', () => {
+            if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+              notifyUpdate()
+            }
+          })
+        })
+      })
+      .catch(() => {})
   })
 }

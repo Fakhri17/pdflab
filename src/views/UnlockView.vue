@@ -204,8 +204,8 @@ onUnmounted(store.reset)
                   </button>
                 </div>
                 <p class="mt-2 text-xs leading-5 text-muted">
-                  Password-encrypted PDFs are decrypted locally and re-rendered at your selected
-                  resolution so the saved file opens without a password.
+                  Password-encrypted PDFs are decrypted locally and re-rendered as page images at
+                  your selected resolution (text will no longer be selectable).
                 </p>
               </fieldset>
             </template>

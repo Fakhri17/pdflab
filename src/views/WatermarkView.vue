@@ -1,7 +1,6 @@
 <script setup>
 import { onUnmounted } from 'vue'
 import {
-  AlertCircle,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -13,6 +12,7 @@ import UploadZone from '@/components/shared/UploadZone.vue'
 import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
 import ProgressBar from '@/components/shared/ProgressBar.vue'
+import ErrorAlert from '@/components/shared/ErrorAlert.vue'
 import { useWatermarkStore } from '@/stores/useWatermarkStore'
 import { useReceiveHandoff } from '@/composables/useToolHandoff'
 
@@ -42,14 +42,7 @@ onUnmounted(clear)
           Put text or a logo on your PDF pages.
         </p>
         <div class="mt-10"><UploadZone :multiple="false" @files="handlePdf" /></div>
-        <div
-          v-if="store.error"
-          class="mt-4 flex items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-left text-sm text-accent"
-          role="alert"
-        >
-          <AlertCircle :size="19" class="mt-0.5 shrink-0" />
-          <p>{{ store.error }}</p>
-        </div>
+        <ErrorAlert :message="store.error" class="mt-4" />
       </section>
       <ToolSeoSection tool="watermark" />
     </template>
@@ -314,13 +307,7 @@ onUnmounted(clear)
             >
               {{ store.warning }}
             </div>
-            <div
-              v-if="store.error"
-              class="flex items-start gap-2 rounded-md bg-accent/5 p-3 text-sm text-accent"
-              role="alert"
-            >
-              <AlertCircle :size="17" class="mt-0.5 shrink-0" />{{ store.error }}
-            </div>
+            <ErrorAlert :message="store.error" :file="store.file" compact />
             <div v-if="store.isProcessing" class="space-y-3">
               <ProgressBar :value="store.progress" label="Applying watermark..." />
             </div>

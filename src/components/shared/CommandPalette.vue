@@ -9,6 +9,9 @@ const open = ref(false)
 const query = ref('')
 const activeIndex = ref(0)
 const inputEl = ref(null)
+const optionEls = ref([])
+let previousFocus = null
+let previousOverflow = ''
 
 const searchableItems = computed(() =>
   TOOL_LIST.map((tool) => ({
@@ -27,20 +30,35 @@ const filtered = computed(() => {
   )
 })
 
+const activeOptionId = computed(() => {
+  const item = filtered.value[activeIndex.value]
+  return item ? `palette-option-${item.key}` : undefined
+})
+
 function openPalette() {
+  if (open.value) return
+  previousFocus = document.activeElement
+  previousOverflow = document.body.style.overflow
+  document.body.style.overflow = 'hidden'
   open.value = true
   query.value = ''
   activeIndex.value = 0
   nextTick(() => inputEl.value?.focus())
 }
 
-function closePalette() {
+function closePalette(restoreFocus = true) {
+  if (!open.value) return
   open.value = false
+  document.body.style.overflow = previousOverflow
+  if (restoreFocus && previousFocus instanceof HTMLElement) {
+    nextTick(() => previousFocus.focus())
+  }
+  previousFocus = null
 }
 
 function selectItem(item) {
   if (!item) return
-  closePalette()
+  closePalette(false)
   router.push(item.path)
 }
 
@@ -75,12 +93,20 @@ watch(query, () => {
   activeIndex.value = 0
 })
 
+watch(activeIndex, (index) => {
+  if (!open.value) return
+  nextTick(() => {
+    optionEls.value[index]?.scrollIntoView({ block: 'nearest' })
+  })
+})
+
 onMounted(() => {
   window.addEventListener('keydown', handleGlobalKeydown)
   window.addEventListener('pdflab:open-palette', openPalette)
 })
 
 onUnmounted(() => {
+  if (open.value) document.body.style.overflow = previousOverflow
   window.removeEventListener('keydown', handleGlobalKeydown)
   window.removeEventListener('pdflab:open-palette', openPalette)
 })
@@ -113,6 +139,10 @@ onUnmounted(() => {
             ref="inputEl"
             v-model="query"
             type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="command-palette-list"
+            :aria-activedescendant="activeOptionId"
             placeholder="Jump to a PDF tool (e.g. merge, compress, sign, diff)..."
             class="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
           />
@@ -126,8 +156,20 @@ onUnmounted(() => {
           </button>
         </div>
 
-        <ul v-if="filtered.length" class="max-h-80 divide-y divide-line/60 overflow-y-auto p-1.5">
-          <li v-for="(item, index) in filtered" :key="item.key">
+        <ul
+          v-if="filtered.length"
+          id="command-palette-list"
+          role="listbox"
+          class="max-h-80 divide-y divide-line/60 overflow-y-auto p-1.5"
+        >
+          <li
+            v-for="(item, index) in filtered"
+            :id="`palette-option-${item.key}`"
+            :key="item.key"
+            :ref="(el) => (optionEls[index] = el)"
+            role="option"
+            :aria-selected="index === activeIndex"
+          >
             <button
               type="button"
               class="flex w-full items-center justify-between gap-3 rounded px-3 py-2.5 text-left transition-colors"

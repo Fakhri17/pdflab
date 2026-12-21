@@ -1,7 +1,6 @@
 <script setup>
 import { onUnmounted, ref } from 'vue'
 import {
-  AlertCircle,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -11,6 +10,7 @@ import {
 import UploadZone from '@/components/shared/UploadZone.vue'
 import ToolSeoSection from '@/components/shared/ToolSeoSection.vue'
 import Loader from '@/components/shared/Loader.vue'
+import ErrorAlert from '@/components/shared/ErrorAlert.vue'
 import { useCropStore } from '@/stores/useCropStore'
 import { useReceiveHandoff } from '@/composables/useToolHandoff'
 import { pluralize } from '@/utils/format'
@@ -69,14 +69,7 @@ onUnmounted(store.reset)
           Trim off page edges you do not need.
         </p>
         <div class="mt-10"><UploadZone :multiple="false" @files="store.addFile" /></div>
-        <div
-          v-if="store.error"
-          class="mt-4 flex items-start gap-3 rounded-md border border-accent/30 bg-accent/5 p-4 text-sm text-accent"
-          role="alert"
-        >
-          <AlertCircle :size="19" class="mt-0.5 shrink-0" />
-          <p>{{ store.error }}</p>
-        </div>
+        <ErrorAlert :message="store.error" class="mt-4" />
       </section>
       <ToolSeoSection tool="crop" />
     </template>
@@ -314,13 +307,7 @@ onUnmounted(store.reset)
             <p v-if="store.isTooLarge" class="text-xs text-amber-700">
               Margin is too large, almost the whole page will be cropped out.
             </p>
-            <div
-              v-if="store.error"
-              class="flex items-start gap-2 rounded-md border border-accent/30 bg-accent/5 p-3 text-sm text-accent"
-              role="alert"
-            >
-              <AlertCircle :size="17" class="mt-0.5 shrink-0" />{{ store.error }}
-            </div>
+            <ErrorAlert :message="store.error" :file="store.file" compact />
 
             <button
               :disabled="!store.canProcess"
