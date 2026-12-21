@@ -1,13 +1,19 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowRight, CheckCircle2, ChevronDown, X } from '@lucide/vue'
+import { AlertCircle, ArrowRight, CheckCircle2, ChevronDown, X } from '@lucide/vue'
 import { useHandoffStore } from '@/stores/useHandoffStore'
 import { SEO_ROUTES, TOOL_LIST } from '@/seo/routes'
+import { MAX_FILE_SIZE } from '@/utils/file'
 
 const router = useRouter()
 const handoff = useHandoffStore()
 const showAll = ref(false)
+
+const isOversized = computed(() => (handoff.lastOutput?.file?.size || 0) > MAX_FILE_SIZE)
+const fileSizeMb = computed(() =>
+  ((handoff.lastOutput?.file?.size || 0) / (1024 * 1024)).toFixed(1),
+)
 
 const pdfTargets = computed(() =>
   TOOL_LIST.filter(
@@ -16,6 +22,13 @@ const pdfTargets = computed(() =>
 )
 
 const suggestedTargets = computed(() => {
+  if (isOversized.value) {
+    const compress = SEO_ROUTES.compress
+    const rest = pdfTargets.value.filter((tool) => tool.key !== 'compress')
+    return handoff.lastOutput?.sourceTool === 'compress'
+      ? rest.slice(0, 4)
+      : [compress, ...rest].filter(Boolean).slice(0, 4)
+  }
   const relatedKeys = SEO_ROUTES[handoff.lastOutput?.sourceTool]?.related || []
   const related = relatedKeys
     .map((key) => SEO_ROUTES[key])
@@ -30,7 +43,12 @@ const remainingTargets = computed(() =>
   pdfTargets.value.filter((tool) => !suggestedTargets.value.some((item) => item.key === tool.key)),
 )
 
+function isTargetDisabled(tool) {
+  return isOversized.value && tool.key !== 'compress'
+}
+
 function openIn(tool) {
+  if (isTargetDisabled(tool)) return
   showAll.value = false
   handoff.sendTo(tool.path, router)
 }
@@ -75,12 +93,29 @@ function dismiss() {
           </button>
         </div>
 
+        <p
+          v-if="isOversized"
+          class="flex items-center gap-1.5 text-xs text-amber-700"
+        >
+          <AlertCircle :size="14" class="shrink-0" />
+          <template v-if="handoff.lastOutput?.sourceTool === 'compress'">
+            Output is {{ fileSizeMb }} MB (above the 20 MB limit for other tools). Try High
+            compression to shrink it further.
+          </template>
+          <template v-else>
+            Output is {{ fileSizeMb }} MB (above the 20 MB limit for most tools). Compress it first
+            to use in other tools.
+          </template>
+        </p>
+
         <div class="flex flex-wrap items-center gap-2">
           <button
             v-for="tool in suggestedTargets"
             :key="tool.key"
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-md border border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper"
+            :disabled="isTargetDisabled(tool)"
+            :title="isTargetDisabled(tool) ? 'Exceeds 20 MB limit — compress first' : undefined"
+            class="inline-flex items-center gap-1.5 rounded-md border border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-paper disabled:hover:text-ink"
             @click="openIn(tool)"
           >
             {{ tool.name }} <ArrowRight :size="13" />
@@ -102,7 +137,9 @@ function dismiss() {
             v-for="tool in remainingTargets"
             :key="tool.key"
             type="button"
-            class="rounded-md border border-line px-2.5 py-1 text-xs text-ink/80 transition-colors hover:border-ink hover:bg-ink hover:text-paper"
+            :disabled="isTargetDisabled(tool)"
+            :title="isTargetDisabled(tool) ? 'Exceeds 20 MB limit — compress first' : undefined"
+            class="rounded-md border border-line px-2.5 py-1 text-xs text-ink/80 transition-colors hover:border-ink hover:bg-ink hover:text-paper disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-transparent disabled:hover:text-ink/80"
             @click="openIn(tool)"
           >
             {{ tool.name }}

@@ -27,17 +27,56 @@ function hexToPdfRgb(hex) {
   return rgb(r / 255, g / 255, b / 255)
 }
 
-function canvasToJpegBytes(canvas, quality = 0.92) {
+function canvasToBytes(canvas, type, quality) {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) =>
         blob
           ? blob.arrayBuffer().then((buf) => resolve(new Uint8Array(buf)))
-          : reject(new Error('Failed to flatten redacted page.')),
-      'image/jpeg',
+          : reject(new Error('Failed to render annotation image.')),
+      type,
       quality,
     )
   })
+}
+
+async function renderTextToPng(text, fontSizePt, color) {
+  const scale = 3
+  const pxSize = fontSizePt * scale
+  const fontSpec = `500 ${pxSize}px "IBM Plex Sans", Helvetica, Arial, sans-serif`
+  const measureCanvas = document.createElement('canvas')
+  const measureCtx = measureCanvas.getContext('2d')
+  if (!measureCtx) throw new Error('Your browser does not support canvas rendering.')
+  measureCtx.font = fontSpec
+  const metrics = measureCtx.measureText(text)
+  const widthPx = Math.max(1, Math.ceil(metrics.width + 4))
+  const heightPx = Math.max(1, Math.ceil(pxSize * 1.35))
+
+  const canvas = document.createElement('canvas')
+  canvas.width = widthPx
+  canvas.height = heightPx
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Your browser does not support canvas rendering.')
+  ctx.font = fontSpec
+  ctx.fillStyle = color
+  ctx.textBaseline = 'top'
+  ctx.fillText(text, 0, 0)
+
+  const pngBytes = await canvasToBytes(canvas, 'image/png')
+  canvas.width = 0
+  canvas.height = 0
+  measureCanvas.width = 0
+  measureCanvas.height = 0
+  return { pngBytes, widthPt: widthPx / scale, heightPt: heightPx / scale }
+}
+
+function canEncodeWinAnsi(font, text) {
+  try {
+    font.encodeText(text)
+    return true
+  } catch {
+    return false
+  }
 }
 
 async function renderRedactedPage(pdfJsDoc, output, pageNumber, items) {
@@ -71,7 +110,8 @@ async function renderRedactedPage(pdfJsDoc, output, pageNumber, items) {
       ctx.fillStyle = '#000000'
       ctx.fillRect(x, y, w, h)
     } else if (item.type === 'text' && item.text) {
-      const pxSize = Math.max(10, (Number(item.fontSize) || 14) * scale)
+      const clampedSize = Math.max(8, Math.min(48, Number(item.fontSize) || 14))
+      const pxSize = clampedSize * scale
       ctx.font = `500 ${pxSize}px "IBM Plex Sans", Helvetica, Arial, sans-serif`
       ctx.fillStyle = item.color || '#161513'
       ctx.textBaseline = 'top'
@@ -79,7 +119,7 @@ async function renderRedactedPage(pdfJsDoc, output, pageNumber, items) {
     }
   }
 
-  const jpegBytes = await canvasToJpegBytes(canvas)
+  const jpegBytes = await canvasToBytes(canvas, 'image/jpeg', 0.92)
   canvas.width = 0
   canvas.height = 0
   page.cleanup()
@@ -90,7 +130,7 @@ async function renderRedactedPage(pdfJsDoc, output, pageNumber, items) {
     .drawImage(embedded, { x: 0, y: 0, width: baseViewport.width, height: baseViewport.height })
 }
 
-function drawVectorAnnotations(page, items, font) {
+async function drawVectorAnnotations(output, page, items, font) {
   const view = getPageView(page)
 
   for (const item of items) {
@@ -111,17 +151,34 @@ function drawVectorAnnotations(page, items, font) {
       })
     } else if (item.type === 'text' && item.text) {
       const size = Math.max(8, Math.min(48, Number(item.fontSize) || 14))
-      const vx = item.x * view.width
-      const vy = view.height - item.y * view.height - size
-      const { x, y } = toUserSpace(view, vx, vy)
-      page.drawText(item.text, {
-        x,
-        y,
-        size,
-        font,
-        color: hexToPdfRgb(item.color || '#161513'),
-        rotate: degrees(view.rotation),
-      })
+      const color = item.color || '#161513'
+      if (canEncodeWinAnsi(font, item.text)) {
+        const ascent = font.heightAtSize(size, { descender: false })
+        const vx = item.x * view.width
+        const vy = view.height - item.y * view.height - ascent
+        const { x, y } = toUserSpace(view, vx, vy)
+        page.drawText(item.text, {
+          x,
+          y,
+          size,
+          font,
+          color: hexToPdfRgb(color),
+          rotate: degrees(view.rotation),
+        })
+      } else {
+        const { pngBytes, widthPt, heightPt } = await renderTextToPng(item.text, size, color)
+        const embedded = await output.embedPng(pngBytes)
+        const vx = item.x * view.width
+        const vy = view.height - item.y * view.height - heightPt
+        const { x, y } = toUserSpace(view, vx, vy)
+        page.drawImage(embedded, {
+          x,
+          y,
+          width: widthPt,
+          height: heightPt,
+          rotate: degrees(view.rotation),
+        })
+      }
     }
   }
 }
@@ -157,7 +214,7 @@ export function usePdfRedact() {
           await renderRedactedPage(pdfJsDoc, output, pageNumber, items)
         } else {
           const [copied] = await output.copyPages(source, [pageNumber - 1])
-          if (items.length) drawVectorAnnotations(copied, items, font)
+          if (items.length) await drawVectorAnnotations(output, copied, items, font)
           output.addPage(copied)
         }
         onProgress?.((pageNumber / totalPages) * 100)

@@ -48,9 +48,11 @@ export const useSignStore = defineStore('sign', () => {
   const isRendering = ref(false)
   const isProcessing = ref(false)
   const error = ref('')
-  const { renderPage } = usePdfRender()
+  const { openPdf, renderLoadedPage } = usePdfRender()
   const { signPdf } = usePdfSign()
   const imageUrls = new Set()
+  let activePdf = null
+  let fileLoadRequest = 0
   let renderRequest = 0
 
   const hasFile = computed(() => Boolean(file.value))
@@ -66,11 +68,18 @@ export const useSignStore = defineStore('sign', () => {
     if (url?.startsWith('blob:')) URL.revokeObjectURL(url)
   }
 
+  async function destroyActivePdf() {
+    const doc = activePdf
+    activePdf = null
+    if (doc) await doc.loadingTask.destroy().catch(() => undefined)
+  }
+
   async function showPage(pageNumber) {
+    if (!activePdf) return
     const request = ++renderRequest
     isRendering.value = true
     try {
-      const result = await renderPage(file.value, pageNumber, 900)
+      const result = await renderLoadedPage(activePdf, pageNumber, 900)
       if (request !== renderRequest) {
         revoke(result.image)
         return
@@ -96,13 +105,22 @@ export const useSignStore = defineStore('sign', () => {
     reset()
     file.value = candidate
     isLoading.value = true
+    const loadId = ++fileLoadRequest
     try {
+      const opened = await openPdf(candidate)
+      if (loadId !== fileLoadRequest) {
+        await opened.loadingTask.destroy()
+        return
+      }
+      activePdf = opened
       await showPage(1)
     } catch (caught) {
-      reset()
-      error.value = getPdfErrorMessage(caught)
+      if (loadId === fileLoadRequest) {
+        reset()
+        error.value = getPdfErrorMessage(caught)
+      }
     } finally {
-      isLoading.value = false
+      if (loadId === fileLoadRequest) isLoading.value = false
     }
   }
 
@@ -251,7 +269,9 @@ export const useSignStore = defineStore('sign', () => {
   }
 
   function reset() {
+    fileLoadRequest += 1
     renderRequest += 1
+    destroyActivePdf()
     revoke(pageImage.value)
     imageUrls.forEach(revoke)
     imageUrls.clear()

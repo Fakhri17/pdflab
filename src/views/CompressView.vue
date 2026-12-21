@@ -36,6 +36,7 @@ const METHODS = {
 const store = useCompressStore()
 useReceiveHandoff(store.addFiles)
 const isDraggingFiles = ref(false)
+const dragDepth = ref(0)
 const levelOptions = Object.entries(COMPRESS_LEVELS)
 const hasResults = computed(() => store.completedFiles.length > 0)
 const previewEntry = ref(null)
@@ -73,8 +74,25 @@ function stageLabel(entry) {
   if (stage === 'render') return `Rendering pages ${done}/${total}`
   return 'Reading PDF...'
 }
-function handleDrop(event) {
+function hasDraggedFiles(event) {
+  return Array.from(event.dataTransfer?.types || []).includes('Files')
+}
+function handleDragEnter(event) {
+  if (!hasDraggedFiles(event)) return
   event.preventDefault()
+  dragDepth.value += 1
+  isDraggingFiles.value = true
+}
+function handleDragLeave(event) {
+  if (!isDraggingFiles.value) return
+  event.preventDefault()
+  dragDepth.value = Math.max(0, dragDepth.value - 1)
+  if (!dragDepth.value) isDraggingFiles.value = false
+}
+function handleDrop(event) {
+  if (!hasDraggedFiles(event)) return
+  event.preventDefault()
+  dragDepth.value = 0
   isDraggingFiles.value = false
   handleFiles(event.dataTransfer?.files)
 }
@@ -83,9 +101,9 @@ function handleDrop(event) {
 <template>
   <div
     class="min-h-[70vh]"
-    @dragenter.prevent="isDraggingFiles = true"
+    @dragenter="handleDragEnter"
     @dragover.prevent
-    @dragleave.prevent="isDraggingFiles = false"
+    @dragleave="handleDragLeave"
     @drop="handleDrop"
   >
     <template v-if="!store.hasFiles">
