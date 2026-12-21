@@ -1,12 +1,12 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ChevronDown, Download, Menu, Search, WifiOff, X } from '@lucide/vue'
+import { ChevronDown, Download, Menu, RefreshCw, Search, WifiOff, X } from '@lucide/vue'
 import { usePwa } from '@/composables/usePwa'
 import { SEO_ROUTES, TOOL_CATEGORIES } from '@/seo/routes'
 
 const route = useRoute()
-const { canInstall, isOffline, installApp } = usePwa()
+const { canInstall, isOffline, hasUpdate, installApp, applyUpdate } = usePwa()
 const isMenuOpen = ref(false)
 const openGroup = ref(null)
 const navEl = ref(null)
@@ -83,6 +83,15 @@ onUnmounted(() => {
           >
             <WifiOff :size="11" /> Offline
           </span>
+          <button
+            v-if="hasUpdate"
+            type="button"
+            class="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-accent transition-colors hover:bg-accent hover:text-paper"
+            title="A new version of pdflab is ready — click to reload"
+            @click="applyUpdate"
+          >
+            <RefreshCw :size="11" /> Update ready
+          </button>
         </div>
 
         <nav ref="navEl" class="hidden items-center gap-1 text-sm lg:flex">

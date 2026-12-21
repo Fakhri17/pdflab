@@ -45,9 +45,19 @@ export const SEO_ROUTES = {
     name: 'pdflab',
     title: 'pdflab — Free Private PDF Tools in Your Browser',
     description:
-      'Split, merge, compress, sign, crop, resize, watermark, fill forms, and convert PDFs right in your browser. 100% client-side — your files never leave your device.',
+      '18 free private PDF tools in your browser: split, merge, compress, redact, unlock, compare, sign, crop, resize, N-up, watermark, fill forms, and convert PDFs offline with zero uploads.',
     priority: '1.0',
     changefreq: 'weekly',
+  },
+  privacy: {
+    key: 'privacy',
+    path: '/privacy',
+    name: 'Privacy & Security',
+    title: 'Privacy & Local Processing Security | pdflab',
+    description:
+      'Learn how pdflab processes every PDF 100% locally inside your browser without uploading files, plus transparent details on local storage, offline caching, and privacy-friendly analytics.',
+    priority: '0.6',
+    changefreq: 'yearly',
   },
   split: {
     key: 'split',
@@ -190,29 +200,29 @@ export const SEO_ROUTES = {
     path: '/crop',
     name: 'Crop PDF',
     navLabel: 'Crop',
-    cardDescription: 'Trim extra margins from all or selected pages.',
-    title: 'Crop PDF Margins Online Free — Private Browser Tool | pdflab',
+    cardDescription: 'Trim margins interactively or auto-crop whitespace.',
+    title: 'Crop PDF Margins & Auto-Crop Whitespace Free | pdflab',
     description:
-      'Trim unwanted margins and white borders from PDF pages in millimeters with a live visual overlay. Apply to all pages or custom page ranges locally.',
+      'Trim unwanted margins and white borders from PDF pages with drag handles, millimeter controls, or one-click auto-crop whitespace — 100% local and private.',
     heading: 'Crop PDF',
-    intro: 'Trim off page edges you do not need.',
+    intro: 'Trim off page edges you do not need, or auto-crop white margins in one click.',
     steps: [
-      'Upload your PDF to load the page preview and margin overlay.',
-      'Set top, bottom, left, and right crop margins in millimeters or pick a quick preset.',
+      'Upload your PDF to load the interactive page preview and margin overlay.',
+      'Drag the crop edges or corners directly, click Auto-crop whitespace, or enter millimeter margins.',
       'Optionally specify a page range, then click Download PDF.',
     ],
     faqs: [
+      {
+        q: 'Can pdflab automatically detect and remove white PDF margins?',
+        a: 'Yes. Click "Auto-crop whitespace" to detect content boundaries on the current page and set balanced trim margins automatically.',
+      },
       {
         q: 'Can I crop only specific pages instead of the whole PDF?',
         a: 'Yes. Enter a page range such as "1-3, 5" in the Pages field, or leave it blank to crop every page.',
       },
       {
-        q: 'Does cropping change the resolution of my PDF?',
-        a: 'No. Cropping updates the PDF CropBox cleanly without re-encoding text or images.',
-      },
-      {
-        q: 'Does it work on rotated PDF pages?',
-        a: 'Yes. pdflab accounts for page rotation so top, bottom, left, and right margins match what you see on screen.',
+        q: 'Does cropping change the resolution or break rotated pages?',
+        a: 'No. Cropping updates the PDF CropBox cleanly without re-encoding text or images, and accounts for page rotation automatically.',
       },
     ],
     related: ['resize', 'organize', 'compress'],
@@ -292,15 +302,15 @@ export const SEO_ROUTES = {
     path: '/page-numbers',
     name: 'Page Numbers',
     navLabel: 'Numbers',
-    cardDescription: 'Insert customizable page numbers onto any PDF.',
-    title: 'Add Page Numbers to PDF Online Free — Private Tool | pdflab',
+    cardDescription: 'Insert customizable page numbers with custom templates.',
+    title: 'Add Page Numbers to PDF Online Free — Custom Templates | pdflab',
     description:
-      'Add clean page numbers to PDF documents directly in your browser. Choose position, numbering format, starting number, font size, and page range.',
+      'Add clean page numbers to PDF documents directly in your browser. Customize position, format or custom template, font, color, margin, starting number, and page range.',
     heading: 'Page Numbers',
     intro: 'Add numbers to every page of your PDF.',
     steps: [
       'Upload your PDF to open the live page preview.',
-      'Pick a position (top or bottom, left, center, or right), numbering style, starting number, and font size.',
+      'Pick a position, numbering style or custom template ({n} / {total}), font, color, margin, and starting number.',
       'Optionally skip cover pages using the Pages range field, then download your numbered PDF.',
     ],
     faqs: [
@@ -309,8 +319,8 @@ export const SEO_ROUTES = {
         a: 'Enter "2-N" (for example "2-15") in the Pages field and keep "Start at" set to 1 so page 2 begins at number 1.',
       },
       {
-        q: 'Which numbering formats are supported?',
-        a: 'You can choose plain numbers (1), "Page 1", "1 / 10", or "Page 1 of 10".',
+        q: 'Which numbering formats and custom templates are supported?',
+        a: 'Choose built-in presets (1, Page 1, 1 / 10, Page 1 of 10) or select Custom template with {n} and {total} placeholders, plus custom font, color, size, and margin.',
       },
       {
         q: 'Does numbering work on landscape or rotated pages?',
@@ -326,16 +336,16 @@ export const SEO_ROUTES = {
     path: '/sign',
     name: 'Sign PDF',
     navLabel: 'Sign',
-    cardDescription: 'Draw or upload a signature and place it on any page.',
-    title: 'Sign PDF Online Free — Private, No Account Needed | pdflab',
+    cardDescription: 'Draw, type, or upload a signature and stamp dates on any page.',
+    title: 'Sign PDF Online Free — Draw, Type or Upload Signature | pdflab',
     description:
-      'Draw or upload your signature and place it directly onto PDF pages in your browser. Resize, position across multiple pages, and download with zero uploads.',
+      'Draw, type, or upload your signature and stamp today’s date directly onto PDF pages in your browser. Save signatures locally, apply across multiple pages, and download privately.',
     heading: 'Sign PDF',
     intro: 'Sign right on your PDF pages, then download.',
     steps: [
       'Open your PDF file to display pages interactively.',
-      'Draw your signature directly on the page (in black or blue ink) or upload a PNG/JPG signature image.',
-      'Drag to position, resize using the corner handle or slider, add signatures to more pages if needed, and click Download PDF.',
+      'Draw your signature on the page, type a styled signature, stamp today’s date, or upload a PNG/JPG image.',
+      'Drag to position, resize, optionally save for reuse or apply to multiple pages, and click Download PDF.',
     ],
     faqs: [
       {
@@ -343,12 +353,12 @@ export const SEO_ROUTES = {
         a: 'Yes. Neither your PDF nor your signature image is ever uploaded to any server — signing happens 100% locally on your device.',
       },
       {
-        q: 'Can I reuse the same signature on multiple pages?',
-        a: 'Yes. Navigate to another page and click "Place again" in the sidebar to stamp the same signature without redrawing.',
+        q: 'Can I reuse my signature across pages or future documents?',
+        a: 'Yes. Use "Apply to all pages" or a custom page range to repeat a signature across the document, and click "Save signature for reuse" to store it locally in your browser.',
       },
       {
-        q: 'Can I upload a transparent PNG signature?',
-        a: 'Yes. Click Upload in the toolbar to place a transparent PNG or JPG signature image onto any page.',
+        q: 'Can I type a signature or stamp today’s date?',
+        a: 'Yes. Switch to Type mode to generate a script, serif, or sans signature, or click Date to stamp today’s formatted date directly onto any page.',
       },
     ],
     related: ['forms', 'watermark', 'compress'],
@@ -394,25 +404,25 @@ export const SEO_ROUTES = {
     path: '/images-to-pdf',
     name: 'Images to PDF',
     navLabel: 'Images',
-    cardDescription: 'Turn JPG and PNG photos into a single PDF.',
-    title: 'Images to PDF Converter Free — JPG & PNG to PDF | pdflab',
+    cardDescription: 'Turn JPG, PNG, WebP, or AVIF images into a single PDF.',
+    title: 'Images to PDF Free — Convert JPG, PNG, WebP & AVIF | pdflab',
     description:
-      'Convert JPG and PNG images into a single PDF document right in your browser. Drag to reorder, rotate images, choose A4 or fit-to-image, with zero uploads.',
+      'Convert JPG, PNG, WebP, and AVIF images or pasted screenshots into a single PDF directly in your browser. Reorder, rotate, set A4 or fit-to-image, and adjust margins locally.',
     heading: 'Images to PDF',
-    intro: 'Turn JPG or PNG photos into a single PDF.',
+    intro: 'Turn JPG, PNG, WebP, or AVIF photos into a single PDF.',
     steps: [
-      'Drop one or more JPG or PNG images into the upload area.',
-      'Drag cards to set page order, rotate photos if needed, and select Fit to image or A4 layout.',
+      'Drop, select, or paste (Ctrl+V) one or more JPG, PNG, WebP, or AVIF images.',
+      'Drag cards to set page order, rotate photos if needed, and choose Fit to image or paper size with margins.',
       'Set your output filename and click Create PDF to download.',
     ],
     faqs: [
       {
-        q: 'Should I pick "Fit to image" or "A4"?',
-        a: 'Choose "Fit to image" for exact photo dimensions with no borders, or "A4" if you plan to print or standardize mixed image sizes.',
+        q: 'Which image formats are supported for conversion to PDF?',
+        a: 'pdflab supports JPG, PNG, WebP, and AVIF images. You can also paste screenshots directly from your clipboard with Ctrl+V.',
       },
       {
-        q: 'Can I mix portrait and landscape photos in one PDF?',
-        a: 'Yes. Select "Auto per image" orientation under A4 so each page automatically rotates to match its photo.',
+        q: 'Should I pick "Fit to image" or "A4"?',
+        a: 'Choose "Fit to image" for exact photo dimensions with no borders, or A4/Letter with Auto per image orientation when printing mixed sizes.',
       },
       {
         q: 'Are my photos uploaded to the cloud?',
@@ -428,15 +438,15 @@ export const SEO_ROUTES = {
     path: '/pdf-to-image',
     name: 'PDF to Image',
     navLabel: 'To Image',
-    cardDescription: 'Export PDF pages as high-resolution JPG or PNG.',
-    title: 'PDF to Image Converter Free — Export JPG or PNG | pdflab',
+    cardDescription: 'Export PDF pages as high-resolution JPG, PNG, or WebP.',
+    title: 'PDF to Image Converter Free — Export JPG, PNG or WebP | pdflab',
     description:
-      'Convert PDF pages to crisp JPG or PNG images at 72, 150, or 300 DPI directly in your browser. Export specific pages or download all images as a ZIP.',
+      'Convert PDF pages to crisp JPG, PNG, or WebP images at 72, 150, or 300 DPI with adjustable quality right in your browser. Export selected pages or download all as ZIP.',
     heading: 'PDF to Image',
-    intro: 'Save each PDF page as a JPG or PNG image.',
+    intro: 'Save each PDF page as a JPG, PNG, or WebP image.',
     steps: [
-      'Upload a PDF file to preview the document.',
-      'Choose JPG or PNG format, select resolution (72, 150, or 300 DPI), and optionally enter a page range.',
+      'Upload a PDF file to preview pages.',
+      'Choose JPG, PNG, or WebP format, pick resolution (72, 150, or 300 DPI), adjust quality if needed, and optionally enter a page range.',
       'Click Download to save a single image or a ZIP archive containing all converted pages.',
     ],
     faqs: [
@@ -445,8 +455,8 @@ export const SEO_ROUTES = {
         a: 'Use 72 DPI for quick web previews, 150 DPI for balanced readability and file size, or 300 DPI for sharp printing and high-detail slides.',
       },
       {
-        q: 'When should I choose PNG instead of JPG?',
-        a: 'Choose PNG for crisp text, charts, and diagrams without compression artifacts; choose JPG for smaller file sizes on photo-heavy pages.',
+        q: 'When should I choose PNG, JPG, or WebP?',
+        a: 'Choose PNG for lossless text and diagrams, JPG for broad compatibility on photo pages, or WebP for smaller modern web files with high clarity.',
       },
       {
         q: 'Can I convert just a few pages instead of the entire PDF?',
@@ -462,25 +472,25 @@ export const SEO_ROUTES = {
     path: '/extract-text',
     name: 'Extract Text',
     navLabel: 'Text',
-    cardDescription: 'Pull plain text out of a PDF to copy or save as .txt.',
-    title: 'Extract Text from PDF Online Free — Copy or Save TXT | pdflab',
+    cardDescription: 'Export PDF text as plain .txt, Markdown (.md), or .json.',
+    title: 'Extract Text from PDF Free — Save as TXT, Markdown or JSON | pdflab',
     description:
-      'Extract all selectable text from a PDF directly in your browser. Copy with one click or download as a clean .txt file with optional page separators.',
+      'Extract selectable text from any PDF in your browser. Filter by page range, copy with one click, or export cleanly as .txt, Markdown (.md), or structured .json locally.',
     heading: 'Extract Text',
-    intro: 'Pull all the text out of a PDF, then copy it or save it as a .txt file.',
+    intro: 'Pull all the text out of a PDF, then copy it or save it as .txt, .md, or .json.',
     steps: [
       'Drop or choose a PDF document to extract text automatically.',
-      'Toggle page separators on or off and review the word and page count.',
-      'Click Copy to paste the text anywhere, or Download .txt to save it to your device.',
+      'Optionally filter by page range, toggle page separators, and pick .txt, .md, or .json output.',
+      'Click Copy to paste the output anywhere, or Download to save the file locally.',
     ],
     faqs: [
       {
-        q: 'Why does a PDF show no extractable text?',
-        a: 'PDFs created from paper scans or photos contain images rather than embedded text characters, so plain text extraction cannot read them.',
+        q: 'Can I export PDF text to Markdown or JSON?',
+        a: 'Yes. Switch between .txt, .md (with per-page Markdown headings), and structured .json containing page numbers and text entries.',
       },
       {
-        q: 'Can I keep track of where each page begins in the output?',
-        a: 'Yes. Leave "Page separators" checked to insert clear page headers between each page of extracted text.',
+        q: 'Why does a PDF show no extractable text?',
+        a: 'PDFs created from paper scans or photos contain images rather than embedded text characters, so plain text extraction cannot read them.',
       },
       {
         q: 'Is my document text read by any server or AI?',
@@ -632,25 +642,25 @@ export const SEO_ROUTES = {
     path: '/compare',
     name: 'Compare PDF',
     navLabel: 'Compare',
-    cardDescription: 'Spot visual and text differences between two PDFs.',
-    title: 'Compare PDF Files Online Free — Visual & Text Diff | pdflab',
+    cardDescription: 'Spot visual and text diffs with swipe, blend, and page scan.',
+    title: 'Compare PDF Files Online Free — Visual, Swipe & Text Diff | pdflab',
     description:
-      'Compare two PDF versions side by side, inspect pixel-level visual diff overlays, and review line-by-line text changes — 100% privately in your browser.',
+      'Compare two PDF versions side by side with highlighted diff boxes, Swipe A/B, Blend/Flip, multi-page change scanning, and downloadable PNG or TXT diff reports — 100% private.',
     heading: 'Compare PDF',
     intro: 'Spot visual and text differences between two versions of a PDF side by side.',
     steps: [
       'Drop or choose your Original PDF (A) and Revised PDF (B).',
-      'Switch between Side by side, Visual diff overlay, and line-by-line Text diff modes.',
-      'Step through pages to review exact visual difference percentages and added or removed lines.',
+      'Switch between Side by side, Visual diff (Highlighted boxes, Swipe A/B, Blend/Flip), and line-by-line Text diff.',
+      'Use Scan all pages to jump straight to changed pages, and export visual PNG or text diff reports.',
     ],
     faqs: [
       {
-        q: 'What do the red and green highlights mean in Visual diff mode?',
-        a: 'Red highlights pixels present only in the Original (PDF A), while green highlights content added or changed in the Revised document (PDF B).',
+        q: 'What do the colored highlights mean in Visual diff mode?',
+        a: 'Red marks content only in Original (A), green marks additions in Revised (B), and amber outlines areas that changed. You can also switch to Swipe A/B or Blend/Flip.',
       },
       {
-        q: 'Can I compare PDFs with a different number of pages?',
-        a: 'Yes. Compare PDF navigates up to the longer document length and clearly notes when a page exists in only one version.',
+        q: 'How do I find which pages changed in a long PDF?',
+        a: 'Click "Scan all pages" to detect every page with visual or text differences, then use Prev/Next change or click any page pill to jump straight there.',
       },
       {
         q: 'Are both documents compared locally without uploading?',
@@ -680,6 +690,7 @@ export const TOOL_CATEGORIES = [
 ]
 
 export const TOOL_LIST = TOOL_ORDER.map((key) => SEO_ROUTES[key])
+export const STATIC_PAGES = [SEO_ROUTES.privacy]
 
 export function getToolCategory(toolKey) {
   return TOOL_CATEGORIES.find((category) => category.tools.includes(toolKey))?.label || ''
@@ -703,16 +714,21 @@ export function buildStructuredData(routeMeta) {
           '@type': 'WebSite',
           name: SITE_NAME,
           url: `${SITE_URL}/`,
+          inLanguage: 'en',
           description: routeMeta.description,
         },
         {
           '@type': 'WebApplication',
           name: SITE_NAME,
           url: `${SITE_URL}/`,
+          inLanguage: 'en',
           applicationCategory: 'UtilitiesApplication',
           operatingSystem: 'Any',
           browserRequirements: 'Requires JavaScript',
+          isAccessibleForFree: true,
+          image: DEFAULT_OG_IMAGE,
           description: routeMeta.description,
+          featureList: TOOL_LIST.map((tool) => tool.name),
           offers: {
             '@type': 'Offer',
             price: '0',
@@ -744,14 +760,49 @@ export function buildStructuredData(routeMeta) {
     }
   }
 
+  if (routeMeta.key === 'privacy') {
+    return {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebPage',
+          name: routeMeta.title,
+          url,
+          inLanguage: 'en',
+          description: routeMeta.description,
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: SITE_NAME,
+              item: `${SITE_URL}/`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: routeMeta.name,
+              item: url,
+            },
+          ],
+        },
+      ],
+    }
+  }
+
   const graph = [
     {
       '@type': 'WebApplication',
       name: `${routeMeta.name} — ${SITE_NAME}`,
       url,
+      inLanguage: 'en',
       applicationCategory: 'UtilitiesApplication',
       operatingSystem: 'Any',
       browserRequirements: 'Requires JavaScript',
+      isAccessibleForFree: true,
+      image: DEFAULT_OG_IMAGE,
       description: routeMeta.description,
       offers: {
         '@type': 'Offer',
@@ -777,6 +828,19 @@ export function buildStructuredData(routeMeta) {
       ],
     },
   ]
+
+  if (routeMeta.steps?.length) {
+    graph.push({
+      '@type': 'HowTo',
+      name: `How to use ${routeMeta.name}`,
+      description: routeMeta.description,
+      step: routeMeta.steps.map((text, index) => ({
+        '@type': 'HowToStep',
+        position: index + 1,
+        text,
+      })),
+    })
+  }
 
   if (routeMeta.faqs?.length) {
     graph.push({

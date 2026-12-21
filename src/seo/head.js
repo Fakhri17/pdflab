@@ -67,6 +67,7 @@ export function applyRouteSeo(routeKey) {
   })
   upsertMeta('meta[property="og:url"]', { property: 'og:url', content: canonical })
   upsertMeta('meta[property="og:image"]', { property: 'og:image', content: DEFAULT_OG_IMAGE })
+  upsertMeta('meta[property="og:image:alt"]', { property: 'og:image:alt', content: meta.title })
 
   upsertMeta('meta[name="twitter:card"]', { name: 'twitter:card', content: 'summary_large_image' })
   upsertMeta('meta[name="twitter:title"]', { name: 'twitter:title', content: meta.title })
@@ -75,6 +76,7 @@ export function applyRouteSeo(routeKey) {
     content: meta.description,
   })
   upsertMeta('meta[name="twitter:image"]', { name: 'twitter:image', content: DEFAULT_OG_IMAGE })
+  upsertMeta('meta[name="twitter:image:alt"]', { name: 'twitter:image:alt', content: meta.title })
 
   updateJsonLd(buildStructuredData(meta))
 }
