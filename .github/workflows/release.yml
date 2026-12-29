@@ -1,0 +1,186 @@
+name: Auto Release
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    if: "!contains(github.event.head_commit.message, '[skip ci]') && !startsWith(github.event.head_commit.message, 'chore(release):')"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Analyze commits and prepare release
+        id: release
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          node --input-type=module <<'EOF'
+          import { execFileSync } from 'node:child_process';
+          import { appendFileSync, writeFileSync } from 'node:fs';
+          import { join } from 'node:path';
+
+          const git = (...args) =>
+            execFileSync('git', args, { encoding: 'utf8' }).trim();
+
+          const setOutput = (key, value) => {
+            appendFileSync(process.env.GITHUB_OUTPUT, `${key}=${value}\n`);
+          };
+
+          const tagsOutput = git(
+            'tag',
+            '--merged',
+            'HEAD',
+            '--list',
+            'v[0-9]*.[0-9]*.[0-9]*',
+            '--sort=-v:refname',
+          );
+          const lastTag = tagsOutput ? tagsOutput.split('\n')[0].trim() : '';
+
+          const range = lastTag ? `${lastTag}..HEAD` : 'HEAD';
+          const separator = '---COMMIT-END---';
+          const fieldSep = '---FIELD---';
+          const rawLog = git(
+            'log',
+            range,
+            '--no-merges',
+            `--pretty=format:%H${fieldSep}%h${fieldSep}%s${fieldSep}%b${separator}`,
+          );
+
+          const commits = rawLog
+            .split(separator)
+            .map((entry) => entry.trim())
+            .filter(Boolean)
+            .map((entry) => {
+              const [hash, shortHash, subject = '', body = ''] = entry.split(fieldSep);
+              return { hash, shortHash, subject: subject.trim(), body: body.trim() };
+            });
+
+          if (commits.length === 0) {
+            console.log('No new commits since last tag.');
+            setOutput('should_release', 'false');
+            process.exit(0);
+          }
+
+          let bump = 'none';
+          const breaking = [];
+          const features = [];
+          const fixes = [];
+          const others = [];
+
+          const conventionalRe = /^([a-zA-Z]+)(?:\(([^)]+)\))?(!)?:\s*(.+)$/;
+
+          for (const commit of commits) {
+            const match = commit.subject.match(conventionalRe);
+            const hasBreakingFooter = /^BREAKING[ -]CHANGE:/m.test(commit.body);
+            const isBreaking = Boolean(match?.[3]) || hasBreakingFooter;
+            const type = (match?.[1] ?? '').toLowerCase();
+            const scope = match?.[2] ? `**${match[2]}:** ` : '';
+            const desc = match?.[4] ?? commit.subject;
+            const line = `- ${scope}${desc} (${commit.shortHash})`;
+
+            if (isBreaking) {
+              bump = 'major';
+              breaking.push(line);
+            } else if (type === 'feat') {
+              if (bump !== 'major') bump = 'minor';
+              features.push(line);
+            } else if (type === 'fix' || type === 'perf' || type === 'revert') {
+              if (bump === 'none') bump = 'patch';
+              fixes.push(line);
+            } else if (!commit.subject.startsWith('chore(release):')) {
+              others.push(line);
+            }
+          }
+
+          if (bump === 'none') {
+            console.log('No releasable commits found.');
+            setOutput('should_release', 'false');
+            process.exit(0);
+          }
+
+          const baseVersion = lastTag ? lastTag.replace(/^v/, '') : '0.0.0';
+          const [major, minor, patch] = baseVersion.split('.').map(Number);
+
+          let nextVersion;
+          if (bump === 'major') nextVersion = `${major + 1}.0.0`;
+          else if (bump === 'minor') nextVersion = `${major}.${minor + 1}.0`;
+          else nextVersion = `${major}.${minor}.${patch + 1}`;
+
+          const nextTag = `v${nextVersion}`;
+
+          const sections = [];
+          if (breaking.length) sections.push(`### Breaking Changes\n${breaking.join('\n')}`);
+          if (features.length) sections.push(`### Features\n${features.join('\n')}`);
+          if (fixes.length) sections.push(`### Bug Fixes & Performance\n${fixes.join('\n')}`);
+          if (others.length) sections.push(`### Other Changes\n${others.join('\n')}`);
+
+          if (lastTag && process.env.GITHUB_REPOSITORY) {
+            sections.push(
+              `**Full Changelog**: https://github.com/${process.env.GITHUB_REPOSITORY}/compare/${lastTag}...${nextTag}`,
+            );
+          }
+
+          const notesFile = join(process.env.RUNNER_TEMP || '.', 'release-notes.md');
+          writeFileSync(notesFile, `${sections.join('\n\n')}\n`, 'utf8');
+
+          console.log(`Last tag: ${lastTag || '(none)'}`);
+          console.log(`Bump type: ${bump}`);
+          console.log(`Next release: ${nextTag}`);
+
+          setOutput('should_release', 'true');
+          setOutput('next_version', nextVersion);
+          setOutput('next_tag', nextTag);
+          setOutput('notes_file', notesFile);
+          EOF
+
+      - name: Bump version, tag, and push
+        if: steps.release.outputs.should_release == 'true'
+        env:
+          NEXT_VERSION: ${{ steps.release.outputs.next_version }}
+          NEXT_TAG: ${{ steps.release.outputs.next_tag }}
+        run: |
+          npm version "$NEXT_VERSION" --no-git-tag-version --allow-same-version
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ -n "$(git status --porcelain package.json package-lock.json)" ]; then
+            git add package.json
+            [ -f package-lock.json ] && git add package-lock.json
+            git commit -m "chore(release): ${NEXT_TAG} [skip ci]"
+          fi
+
+          git tag -a "${NEXT_TAG}" -m "Release ${NEXT_TAG}"
+          git push origin HEAD:main
+          git push origin "${NEXT_TAG}"
+
+      - name: Create GitHub Release
+        if: steps.release.outputs.should_release == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEXT_TAG: ${{ steps.release.outputs.next_tag }}
+          NOTES_FILE: ${{ steps.release.outputs.notes_file }}
+        run: |
+          gh release create "${NEXT_TAG}" \
+            --title "${NEXT_TAG}" \
+            --notes-file "${NOTES_FILE}" \
+            --latest
